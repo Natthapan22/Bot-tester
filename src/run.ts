@@ -1,0 +1,40 @@
+import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { ROOT, missingEnv, type Site } from './config.ts';
+import { newFailures, readResults, reportDir } from './results.ts';
+import { OWNED_ONLY, TAGS } from './suites.ts';
+
+export interface RunOptions { tag?: string; project?: string[]; headed?: boolean; updateSnapshots?: boolean }
+
+const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
+
+/** @returns exit code: 1 เมื่อมีเทสต์พังที่ไม่ได้อยู่ใน knownIssues */
+export function run(site: Site, opts: RunOptions = {}): number {
+  const tag = `@${(opts.tag ?? '@regression').replace(/^@/, '')}`;
+  if (!(TAGS as readonly string[]).includes(tag)) throw new Error(`ไม่รู้จัก tag ${tag} ใช้ได้: ${TAGS.join(' ')}`);
+  if (OWNED_ONLY.includes(tag) && !site.owned) throw new Error(`หยุด: ${tag} รันได้เฉพาะเว็บของตัวเอง (owned: true ใน site.config.ts)`);
+  const missing = missingEnv(site);
+  if (missing.length) throw new Error(`ยังไม่ได้ตั้งค่าใน .env: ${missing.join(', ')} (ดูตัวอย่างใน .env.example)`);
+
+  const args = [playwrightCli, 'test', '--config', join(ROOT, 'playwright.config.ts')];
+  if (tag !== '@regression') args.push('--grep', `${tag}(?![\\w-])`);
+  if (tag === '@smoke') args.push('--global-timeout', '120000');
+  for (const p of opts.project ?? []) args.push('--project', p);
+  if (opts.headed) args.push('--headed');
+  if (opts.updateSnapshots) args.push('--update-snapshots');
+
+  rmSync(join(reportDir(site), 'results.json'), { force: true });
+  const { status } = spawnSync(process.execPath, args, {
+    cwd: ROOT, stdio: 'inherit', env: { ...process.env, BOT_SITE: site.name, BOT_TAG: tag },
+  });
+
+  const result = readResults(site);
+  if (!result || result.errors.length || !result.tests.length) return status || 1;
+  const failed = result.tests.filter(t => t.status === 'failed');
+  const fresh = newFailures(site, result);
+  if (failed.length > fresh.length) console.log(`\nพังจากปัญหาที่รู้อยู่แล้ว ${failed.length - fresh.length} รายการ (knownIssues ใน site.config.ts)`);
+  console.log(`HTML report: npx playwright show-report playwright-report/${site.name}`);
+  return fresh.length ? 1 : 0;
+}
