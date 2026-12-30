@@ -27,4 +27,16 @@ export default defineSite({
     { key: 'login', path: '', ready: p => new LoginPage(p).submit, smoke: true, a11y: true, visual: true },
     { key: 'inventory', path: 'inventory.html', user: 'standard', ready: p => new InventoryPage(p).items.first(), smoke: true, a11y: true, visual: true },
   ],
+
+  api: [
+    { key: 'home', title: 'หน้าแรกตอบ 200', path: '', status: 200 },
+    { key: 'not-found', title: 'path ที่ไม่มีตอบ 404', path: 'bot-tester-not-found', status: 404 },
+  ],
+
+  knownIssues: {
+    'TC-SD-05-01': 'บั๊กจงใจของ problem_user: ทุกชิ้นใช้รูปเดียวกัน',
+    'TC-SD-05-02': 'บั๊กจงใจของ problem_user: เพิ่มสินค้าบางชิ้นไม่ได้',
+    'TC-SD-05-03': 'บั๊กจงใจของ problem_user: การเรียงไม่ทำงาน',
+    'TC-SD-05-04': 'บั๊กจงใจของ problem_user: พิมพ์นามสกุลแล้วไปทับช่องชื่อ',
+  },
 });

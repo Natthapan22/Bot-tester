@@ -7,3 +7,10 @@
 - allowlist, หน่วง 1 วินาทีระหว่างหน้า (นับรวมทุก worker), เก็บ screenshot/video/trace เมื่อพัง
 - ชุด `@smoke` ของ Sauce Demo
 - เช็กความลับอัตโนมัติก่อน commit
+
+### เฟส 2: E2E, API และ bug report
+- `@e2e` แบบ data-driven ของ Sauce Demo และ Knowledge Hub ข้อมูลปลอมจาก faker แบบทำซ้ำได้
+- `@api`: status, JSON schema (zod), ไม่มี token, ข้อมูลผิด, error ไม่เผย stack trace
+- `report` สร้าง bug report พร้อม screenshot, video, trace และปิดค่าความลับ
+- `knownIssues`: บั๊กที่รู้อยู่แล้วยังขึ้นรายงาน แต่ไม่ทำให้ CI แดง
+- `npm test` ทดสอบตัวบอทกับเว็บจำลองที่ฝังบั๊กไว้
