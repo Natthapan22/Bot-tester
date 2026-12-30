@@ -9,7 +9,7 @@
   :root { --ink:#1c2430; --muted:#5b6675; --line:#d9dee6; --bg:#f5f6f8; --accent:#0b5cad; --soft:#e8f0f9; --ok:#1a7f4b; --bad:#b42318; }
   * { box-sizing:border-box } [hidden] { display:none !important }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,"Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif }
-  main { max-width:1180px; margin:auto; padding:24px 16px 48px; display:grid; gap:20px 24px; grid-template-columns:minmax(300px,400px) minmax(0,1fr) }
+  main { max-width:2000px; margin:auto; padding:24px 24px 48px; display:grid; gap:20px 24px; grid-template-columns:minmax(300px,380px) minmax(0,1fr) }
   h1 { grid-column:1/-1; margin:0; font-size:1.5rem }
   h2 { margin:0 0 8px; font-size:1.05rem }
   fieldset { border:0; margin:0 0 20px; padding:0; min-width:0 } legend { padding:0; margin-bottom:6px; font-weight:600 }
@@ -25,15 +25,15 @@
   .go { display:flex; gap:8px } .go button { flex:1 } #run { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; flex:2 }
   .note { margin:6px 0 0; font-size:.9rem; overflow-wrap:anywhere } .bad { color:var(--bad) } .ok { color:var(--ok) }
   #status { margin:0 0 10px; font-weight:600; overflow-wrap:anywhere }
-  #log { margin:0; height:min(58vh,560px); overflow:auto; padding:14px; background:#161c26; color:#dfe6ef; border-radius:8px; font:13px/1.55 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
-  .links { display:flex; flex-wrap:wrap; gap:6px 20px; margin:12px 0 0; padding:0; list-style:none } a { color:var(--accent) }
-  section { position:sticky; top:16px; align-self:start; min-width:0 }
+  #log { margin:0; flex:1; min-height:240px; overflow:auto; padding:14px; background:#161c26; color:#dfe6ef; border-radius:8px; font:14px/1.6 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+  .links { display:flex; flex-wrap:wrap; gap:6px 20px; margin:0 0 10px; padding:0; list-style:none } a { color:var(--accent) }
+  section { position:sticky; top:16px; align-self:start; min-width:0; height:calc(100vh - 100px); display:flex; flex-direction:column }
   #add { padding:16px; background:#fff; border:1px solid var(--line); border-radius:8px; margin-bottom:20px }
   #add label { display:block; font-weight:600; margin-bottom:12px } #add .check { font-weight:400; min-height:0; align-items:flex-start; display:flex } #add .check input { margin-top:3px }
   #add input:not([type=checkbox]) { display:block; width:100%; min-height:44px; margin-top:4px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; font-weight:400 }
   .siteActions { display:flex; justify-content:space-between }
   .link { min-height:0; padding:6px 0; border:0; background:none; color:var(--accent); text-decoration:underline } .link.bad { color:var(--bad) }
-  @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr) } section { position:static } }
+  @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr) } section { position:static; height:80vh } }
 </style>
 </head>
 <body>
@@ -85,8 +85,8 @@
   <section aria-label="ผลการรัน">
     <p id="status" role="status">ยังไม่ได้รัน</p>
     <p class="note" id="pick" hidden><a target="_blank">เปิดหน้าเลือกทีละเทสต์</a> ใช้เสร็จแล้วกดหยุด</p>
-    <pre id="log" tabindex="0" aria-label="บันทึกการทำงาน"></pre>
     <ul class="links" id="links"></ul>
+    <pre id="log" tabindex="0" aria-label="บันทึกการทำงาน"></pre>
   </section>
 </main>
 <script>
