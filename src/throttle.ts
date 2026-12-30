@@ -28,5 +28,5 @@ export async function throttle(url: string) {
     slot = Math.max(slot, next);
     writeFileSync(name, String(slot + PAGE_DELAY_MS));
   } finally { rmSync(lock, { recursive: true, force: true }); }
-  await sleep(slot - Date.now());
+  await sleep(Math.max(0, slot - Date.now()));
 }
