@@ -18,8 +18,8 @@ console.log('2/3 ไฟล์ .env');
 if (existsSync('.env')) console.log('มีอยู่แล้ว ไม่แตะ');
 else { copyFileSync('.env.example', '.env'); console.log('สร้างจาก .env.example แล้ว อย่าลืมกรอกรหัสผ่านที่ต้องใช้'); }
 
-console.log('3/3 คำสั่ง bot-tester');
+console.log('3/3 คำสั่ง bot');
 const linked = node(npm, 'link', '--no-audit', '--no-fund');
 console.log(linked
-  ? '\nเสร็จแล้ว เปิด terminal ที่ไหนก็ได้ แล้วพิมพ์: bot-tester'
+  ? '\nเสร็จแล้ว เปิด terminal ที่ไหนก็ได้ แล้วพิมพ์: bot'
   : '\nติดตั้งเบราว์เซอร์แล้ว แต่เพิ่มคำสั่งกลางไม่ได้ (มักเป็นเรื่องสิทธิ์ของโฟลเดอร์ npm) ใช้ในโฟลเดอร์นี้แทนได้: npx bot-tester');

@@ -128,7 +128,7 @@ async function post(path, body) {
   try {
     const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-token': TOKEN }, body: JSON.stringify(body ?? {}) });
     if (!res.ok) $('error').textContent = await res.text();
-  } catch { $('error').textContent = 'ติดต่อบอทไม่ได้ เปิด bot-tester ใน terminal ใหม่'; }
+  } catch { $('error').textContent = 'ติดต่อบอทไม่ได้ พิมพ์ bot ใน terminal ใหม่'; }
 }
 
 $('form').addEventListener('change', refresh);
@@ -147,7 +147,7 @@ load().then(() => {
   on('start', j => { $('log').textContent = ''; running = true; show(`กำลังรัน: ${j.title}`); refresh(); });
   on('log', append);
   on('end', j => { running = false; done(j); load(); });
-  events.onerror = () => { running = false; show('การเชื่อมต่อหลุด เปิด bot-tester ใน terminal ใหม่ถ้าปิดไปแล้ว', 'bad'); refresh(); };
+  events.onerror = () => { running = false; show('การเชื่อมต่อหลุด พิมพ์ bot ใน terminal ใหม่ถ้าปิดไปแล้ว', 'bad'); refresh(); };
 });
 </script>
 </body>

@@ -32,8 +32,8 @@ async function all(site: Site, o: Options): Promise<number> {
   return code;
 }
 
-const usage = () => `ใช้: bot-tester                              เปิดหน้า UI ให้เลือกเทสต์
-     bot-tester <คำสั่ง> --site <ชื่อเว็บ>
+const usage = () => `ใช้: bot                              เปิดหน้า UI ให้เลือกเทสต์
+     bot <คำสั่ง> --site <ชื่อเว็บ>
 
 คำสั่ง:
 ${Object.entries(COMMANDS).map(([k, c]) => `  ${k.padEnd(8)} ${c.help}`).join('\n')}

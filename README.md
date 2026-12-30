@@ -22,7 +22,7 @@ npm run setup
 **เปิดหน้า UI** (พิมพ์จากโฟลเดอร์ไหนก็ได้ ปิดด้วย Ctrl+C)
 
 ```sh
-bot-tester
+bot
 ```
 
 ## 1. บอทนี้คืออะไร
@@ -56,20 +56,20 @@ npm install
 npm run setup
 ```
 
-`npm run setup` ติดตั้งเบราว์เซอร์ สร้าง `.env` จาก `.env.example` และเพิ่มคำสั่ง `bot-tester` ให้ใช้ได้จากทุกโฟลเดอร์ รันซ้ำได้ ไม่ทับ `.env` เดิม
+`npm run setup` ติดตั้งเบราว์เซอร์ สร้าง `.env` จาก `.env.example` และเพิ่มคำสั่ง `bot` ให้ใช้ได้จากทุกโฟลเดอร์ (`bot-tester` ก็ใช้ได้ เป็นตัวเดียวกัน) รันซ้ำได้ ไม่ทับ `.env` เดิม
 
 เปิด `.env` แล้วกรอก `SAUCE_PASSWORD` ใช้รหัสที่แสดงอยู่บนหน้าแรกของ [saucedemo.com](https://www.saucedemo.com/) ใต้หัวข้อ "Password for all users" (เป็นเว็บฝึก รหัสเปิดเผยอยู่แล้ว แต่ repo นี้ไม่เก็บรหัสผ่านใดๆ) แล้วเลือกใช้แบบไหนก็ได้:
 
 **แบบ UI** พิมพ์คำเดียว หน้าเลือกเทสต์จะเปิดในเบราว์เซอร์ เลือกเว็บ ชุดเทสต์ เบราว์เซอร์ แล้วกดเริ่ม
 
 ```sh
-bot-tester
+bot
 ```
 
 **แบบคำสั่ง**
 
 ```sh
-bot-tester run --site saucedemo --tag @smoke
+bot run --site saucedemo --tag @smoke
 ```
 
 ควรเห็น `20 passed` บน Linux ถ้าเบราว์เซอร์เปิดไม่ขึ้นให้ใช้ `npx playwright install --with-deps`
@@ -80,7 +80,7 @@ bot-tester run --site saucedemo --tag @smoke
 
 - **เครื่องใหม่:** ทำ 4 บรรทัดด้านบนซ้ำ แล้วกรอก `.env` ใหม่ (ส่งต่อผ่าน password manager ไม่ใช่แชตหรือ git)
 - **อัปเดต:** `git pull && npm install && npm run setup`
-- **อย่าลบหรือย้ายโฟลเดอร์นี้** คำสั่ง `bot-tester` ชี้มาที่นี่ ถ้าย้ายให้รัน `npm run setup` ใหม่
+- **อย่าลบหรือย้ายโฟลเดอร์นี้** คำสั่ง `bot` ชี้มาที่นี่ ถ้าย้ายให้รัน `npm run setup` ใหม่
 - ผลรันเก่าและ baseline ของ `@visual` อยู่ในเครื่องเดิม ถ้าอยากได้ประวัติให้คัดลอก `reports/` ไปด้วย ส่วน baseline ให้เก็บใหม่ในเครื่องใหม่
 - **ถอนการติดตั้ง:** `npm uninstall -g bot-tester` แล้วลบโฟลเดอร์
 
@@ -88,7 +88,7 @@ bot-tester run --site saucedemo --tag @smoke
 
 | คำสั่ง | ตัวอย่าง | ผลที่ได้ |
 | --- | --- | --- |
-| (ไม่ใส่) | `bot-tester` | หน้า UI ให้เลือกเทสต์ ปิดด้วย Ctrl+C |
+| (ไม่ใส่) | `bot` | หน้า UI ให้เลือกเทสต์ ปิดด้วย Ctrl+C |
 | `plan` | `npx bot-tester plan --site saucedemo` | test plan, traceability matrix, คำถามถึงเจ้าของ requirement |
 | `design` | `npx bot-tester design --site saucedemo` | CSV เปิดใน Excel/Google Sheets ได้ |
 | `run` | `npx bot-tester run --site saucedemo --tag @e2e` | ผลเทสต์ พร้อม screenshot, video, trace ของตัวที่พัง |
