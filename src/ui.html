@@ -31,7 +31,8 @@
   #add { padding:16px; background:#fff; border:1px solid var(--line); border-radius:8px; margin-bottom:20px }
   #add label { display:block; font-weight:600; margin-bottom:12px } #add .check { font-weight:400; min-height:0; align-items:flex-start; display:flex } #add .check input { margin-top:3px }
   #add input:not([type=checkbox]) { display:block; width:100%; min-height:44px; margin-top:4px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; font-weight:400 }
-  .link { min-height:0; padding:6px 0; border:0; background:none; color:var(--accent); text-decoration:underline }
+  .siteActions { display:flex; justify-content:space-between }
+  .link { min-height:0; padding:6px 0; border:0; background:none; color:var(--accent); text-decoration:underline } .link.bad { color:var(--bad) }
   @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr) } section { position:static } }
 </style>
 </head>
@@ -55,7 +56,7 @@
       <legend><label for="site">เว็บที่จะเทสต์</label></legend>
       <select id="site"></select>
       <p class="note" id="siteNote"></p>
-      <button type="button" class="link" id="addOpen">+ เพิ่มเว็บ</button>
+      <div class="siteActions"><button type="button" class="link" id="addOpen">+ เพิ่มเว็บ</button><button type="button" class="link bad" id="remove">ลบเว็บนี้</button></div>
     </fieldset>
     <fieldset id="commands"><legend>จะให้ทำอะไร</legend></fieldset>
     <div id="runOptions">
@@ -118,6 +119,8 @@ function refresh() {
   const needsEnv = ['run', 'pick', 'all', 'explore'].includes(command());
   $('run').disabled = running || !s || !!s.error || (needsEnv && s.missing.length > 0);
   $('stop').disabled = !running;
+  $('remove').hidden = !s;
+  $('remove').disabled = running;
   $('headedBox').hidden = state.docker; // ใน container เปิดหน้าต่างไม่ได้
   $('pick').hidden = !(running && picking && state.pickUrl);
   $('links').replaceChildren(...Object.entries(s?.links ?? {}).filter(([, href]) => href)
@@ -150,6 +153,7 @@ async function post(path, body) {
   try {
     const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-token': TOKEN }, body: JSON.stringify(body ?? {}) });
     if (!res.ok) $('error').textContent = await res.text();
+    return res.ok;
   } catch { $('error').textContent = 'ติดต่อบอทไม่ได้ พิมพ์ bot ใน terminal ใหม่'; }
 }
 
@@ -179,6 +183,12 @@ $('add').addEventListener('submit', async e => {
     showAdd(false);
     $('run').focus();
   } catch { $('addError').textContent = 'ติดต่อบอทไม่ได้ พิมพ์ bot ใน terminal ใหม่'; }
+});
+
+$('remove').addEventListener('click', async () => {
+  const { name } = site();
+  if (!confirm(`ลบ "${name}" ออกจากรายการ?\n\nการตั้งค่า เทสต์ และเอกสารย้ายไปที่โฟลเดอร์ .removed กู้คืนได้\nผลรันและรายงานของเว็บนี้จะถูกลบถาวร`)) return;
+  if (await post('/api/sites/remove', { name })) { await load(); show(`ลบ ${name} แล้ว`); $('site').focus(); }
 });
 
 $('form').addEventListener('change', refresh);

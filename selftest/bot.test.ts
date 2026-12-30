@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, request } from 'node:http';
@@ -157,6 +157,7 @@ test('เจอ 429 แล้วหยุด บอกว่าบอทถี�
 });
 
 test('UI สั่งรันได้ และกันเว็บอื่นสั่งแทน', async () => {
+  let bin = '';
   const ui = spawn(process.execPath, ['bin/bot-tester.mjs'], { cwd: root, env: { ...env, BOT_NO_OPEN: '1' } });
   try {
     const url = await new Promise<string>((ok, no) => {
@@ -182,12 +183,28 @@ test('UI สั่งรันได้ และกันเว็บอื่�
     assert.equal((await add(site)).status, 400, 'ชื่อซ้ำต้องไม่ทับของเดิม');
     assert.equal((await bot.call({ site: 'zz-added' }, 'run', '--tag', '@smoke', '--project', 'chromium')).code, 0);
 
+    // ลบเว็บ: ออกจากรายการ กู้คืนได้ และเพิ่มชื่อเดิมกลับด้วย URL ใหม่ต้องไม่ได้ค่าเก่า
+    const remove = (name: string, t = token) => fetch(`${url}api/sites/remove`, { method: 'POST', headers: { 'x-token': t }, body: JSON.stringify({ name }) });
+    const listed = async () => (await (await fetch(`${url}api/state`)).json()).sites.find((s: any) => s.name === 'zz-added');
+    assert.equal((await remove('zz-added', 'wrong')).status, 403);
+    for (const bad of ['', '..', '../sites', 'ไม่มี']) assert.equal((await remove(bad)).status, 400, bad);
+    assert.ok(await listed());
+    const removed = await remove('zz-added');
+    assert.equal(removed.status, 200);
+    bin = await removed.text();
+    assert.equal(await listed(), undefined);
+    assert.ok(existsSync(`${root}/${bin}/sites/site.config.ts`));
+    assert.ok(!existsSync(`${root}/reports/zz-added`));
+    assert.equal((await add({ ...site, url: `http://127.0.0.1:${PORT}/safe-search/` })).status, 201);
+    assert.match((await listed()).baseURL, /safe-search/);
+
     assert.equal((await post(good)).status, 202);
+    assert.equal((await remove('zz-added')).status, 409, 'ห้ามลบระหว่างรัน');
     assert.equal((await post(good)).status, 409, 'รันซ้อนไม่ได้');
     let state: any;
     do { await new Promise(r => setTimeout(r, 300)); state = await (await fetch(`${url}api/state`)).json(); } while (state.running);
     assert.equal(state.job.code, 1, 'เว็บจำลองมีบั๊ก ต้องรายงานว่าพบปัญหา');
     const summary = await fetch(url.slice(0, -1) + state.sites[0].links.summary);
     assert.match(await summary.text(), /TC-FX-API-LEAKY/);
-  } finally { ui.kill(); rmSync(`${root}/selftest/sites/zz-added`, { recursive: true, force: true }); }
+  } finally { ui.kill(); if (bin) rmSync(`${root}/${bin}`, { recursive: true, force: true }); rmSync(`${root}/selftest/sites/zz-added`, { recursive: true, force: true }); }
 });

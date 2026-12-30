@@ -72,7 +72,7 @@ ${owned ? `
   try {
     writeFileSync(join(dir, 'site.config.ts'), config);
     writeFileSync(join(dir, 'requirements.md'), requirements);
-    await loadSite(name);
+    await loadSite(name, true);
   } catch (e) { rmSync(dir, { recursive: true, force: true }); throw e; }
   return name;
 }

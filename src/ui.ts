@@ -7,6 +7,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import dotenv from 'dotenv';
 import { addSite, type NewSite } from './add-site.ts';
 import { ROOT, loadSite, missingEnv, siteNames } from './config.ts';
+import { removeSite } from './remove-site.ts';
 import { OWNED_ONLY, TAGS } from './suites.ts';
 
 /** ตั้งโดย bin/bot.mjs เมื่อรันใน Docker */
@@ -43,7 +44,7 @@ async function state() {
   dotenv.config({ path: join(ROOT, '.env'), quiet: true }); // เผื่อเพิ่งกรอก .env ระหว่างเปิดหน้านี้
   const sites = await Promise.all(siteNames().map(async name => {
     try {
-      const s = await loadSite(name);
+      const s = await loadSite(name, true);
       const has = (p: string) => (existsSync(join(ROOT, p)) ? `/${p}` : null);
       return {
         name, baseURL: s.baseURL, owned: s.owned, explore: !!s.explore, missing: missingEnv(s),
@@ -116,8 +117,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, port: number) {
   if (req.method === 'POST') {
     if (req.headers['x-token'] !== token) return send(403, 'forbidden');
     if (path === '/api/stop') { stop(); return send(204, ''); }
-    if (path !== '/api/run' && path !== '/api/sites') return send(404, 'not found');
-    if (path === '/api/run' && child) return send(409, 'มีงานกำลังรันอยู่');
+    if (!['/api/run', '/api/sites', '/api/sites/remove'].includes(path)) return send(404, 'not found');
+    if (path !== '/api/sites' && child) return send(409, 'มีงานกำลังรันอยู่');
     let body = '';
     for await (const chunk of req) { body += chunk; if (body.length > 10_000) return send(413, 'too large'); }
     const input = JSON.parse(body);
@@ -127,6 +128,9 @@ async function handle(req: IncomingMessage, res: ServerResponse, port: number) {
         localPorts: Array.isArray(input.localPorts) ? input.localPorts.map(Number) : [],
       };
       try { return send(201, await addSite(site)); } catch (e) { return send(400, e instanceof Error ? e.message : String(e)); }
+    }
+    if (path === '/api/sites/remove') {
+      try { return send(200, await removeSite(String(input.name ?? ''))); } catch (e) { return send(400, e instanceof Error ? e.message : String(e)); }
     }
     const error = await start(input);
     return error ? send(400, error) : send(202, '');

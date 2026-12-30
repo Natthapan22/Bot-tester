@@ -23,3 +23,6 @@ user-data*/
 .DS_Store
 *.log
 docs/fixture/
+
+# เว็บที่ลบจาก UI กู้คืนได้จากที่นี่
+.removed/

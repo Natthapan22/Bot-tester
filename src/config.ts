@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
@@ -112,12 +112,13 @@ export function assertAllowed(site: SiteInput, url = site.baseURL) {
   if (!isAllowed(site, url)) throw new Error(`หยุด: ${new URL(url).origin} ไม่อยู่ใน allowlist (${site.allowlist.join(', ') || 'ว่าง'})`);
 }
 
-export async function loadSite(name = process.env.BOT_SITE): Promise<Site> {
+/** fresh = อ่านไฟล์ใหม่ถ้าถูกแก้ ใช้กับ UI ที่เปิดค้างไว้นาน (ปกติ Node จำไฟล์ที่ import แล้ว) */
+export async function loadSite(name = process.env.BOT_SITE, fresh = false): Promise<Site> {
   if (!name || !/^[\w-]+$/.test(name)) throw new Error(`ต้องระบุเว็บด้วย --site <ชื่อ> ที่มี: ${siteNames().join(', ')}`);
   const dir = join(SITES_DIR, name);
   const file = join(dir, 'site.config.ts');
   if (!existsSync(file)) throw new Error(`ไม่มี sites/${name}/site.config.ts เว็บที่มี: ${siteNames().join(', ')}`);
-  const site: Site = { ...(await import(pathToFileURL(file).href)).default, name, dir };
+  const site: Site = { ...(await import(pathToFileURL(file).href + (fresh ? `?v=${statSync(file).mtimeMs}` : ''))).default, name, dir };
   if (!/^[A-Z0-9]+$/.test(site.key)) throw new Error(`key ของ ${name} ต้องเป็น A-Z หรือ 0-9`);
   assertAllowed(site);
   return site;
