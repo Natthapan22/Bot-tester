@@ -47,8 +47,10 @@ export function buildCases(site: Site, doc: RequirementDoc): TestCase[] {
     const prefix = `TC-${req.id.replace(/^REQ-/, '')}-`;
     const mine = old.filter(c => c.id.startsWith(prefix));
     let last = Math.max(0, ...mine.map(c => Number(c.id.slice(prefix.length)) || 0));
+    const used = new Set<string>(); // เคสชื่อซ้ำในข้อเดียวกันต้องได้คนละ ID
     for (const d of draftsFor(req)) {
-      const id = mine.find(c => c.origin === 'auto' && c.title === d.title)?.id ?? `${prefix}${String(++last).padStart(2, '0')}`;
+      const id = mine.find(c => c.origin === 'auto' && c.title === d.title && !used.has(c.id))?.id ?? `${prefix}${String(++last).padStart(2, '0')}`;
+      used.add(id);
       const fake = req.fields.map(f => `${f}=${fakeField(f, id)}`).join(', ');
       out.push({ ...d, id, requirement: req.id, data: [d.data, fake].filter(Boolean).join(' ; ') || '-', priority: req.priority ?? 'Medium', origin: 'auto' });
     }

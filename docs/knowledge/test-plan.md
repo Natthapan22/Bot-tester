@@ -3,7 +3,7 @@
 > สร้างโดย `npx bot-tester plan --site knowledge` จาก `sites/knowledge/requirements.md` ห้ามแก้ไฟล์นี้ตรงๆ เพราะจะถูกเขียนทับ
 
 - เว็บ: https://natthapan22.github.io/knowledge/
-- requirement 13 ข้อ, test case 31 เคส, มีเทสต์อัตโนมัติ 31 เคส
+- requirement 13 ข้อ, test case 42 เคส, มีเทสต์อัตโนมัติ 42 เคส
 
 ## 1. ขอบเขต
 
@@ -16,12 +16,13 @@
 
 ## 2. วิธีเทสต์
 - ฟังก์ชัน: `@smoke` `@e2e` บน Chrome, Firefox, WebKit, iPhone 13, Pixel 7
-- ชุดกลางจาก `site.config.ts`: `@smoke` `@a11y` `@visual` `@api`
+- ชุดกลางจาก `site.config.ts`: `@smoke` `@a11y` `@perf` `@visual` `@api` `@security` `@links`
 - ออกแบบเคสด้วย Equivalence Partitioning, Boundary Value, Decision Table, State Transition
 - ข้อมูลทดสอบเป็นข้อมูลปลอมทั้งหมด
 
 ## 3. ความเสี่ยง
-- REQ-KH-12 (High) ยังมีเทสต์อัตโนมัติไม่ครบ: ไม่มี test case
+- ปัญหาที่รู้อยู่แล้ว TC-KH-SECURITY-HEADER-X-CONTENT-TYPE-OPTIONS: GitHub Pages ตั้ง response header เองไม่ได้
+- ปัญหาที่รู้อยู่แล้ว TC-KH-SECURITY-HEADER-X-FRAME-OPTIONS: GitHub Pages ตั้ง response header เองไม่ได้
 - เทสต์ผ่านอินเทอร์เน็ตจริง ผลด้านเวลาอาจแกว่งตามเครือข่าย
 
 ## 4. เกณฑ์เริ่มเทสต์
@@ -50,15 +51,12 @@
 | REQ-KH-08 | ข้อมูลบทเรียนมีโครงสร้างถูกต้อง | High | 3 | 3 | ครบ |
 | REQ-KH-09 | ใช้งานได้ด้วยเทคโนโลยีช่วยเหลือ (WCAG 2 A/AA) | Medium | 2 | 2 | ครบ |
 | REQ-KH-10 | หน้าตาไม่เปลี่ยนโดยไม่ตั้งใจ | Low | 1 | 1 | ครบ |
-| REQ-KH-11 | โหลดภายในเกณฑ์ Core Web Vitals | Medium | 0 | 0 | ยังไม่มี test case |
-| REQ-KH-12 | ความปลอดภัยพื้นฐานตาม OWASP | High | 0 | 0 | ยังไม่มี test case |
-| REQ-KH-13 | ลิงก์และรูปไม่เสีย | Medium | 0 | 0 | ยังไม่มี test case |
+| REQ-KH-11 | โหลดภายในเกณฑ์ Core Web Vitals | Medium | 2 | 2 | ครบ |
+| REQ-KH-12 | ความปลอดภัยพื้นฐานตาม OWASP | High | 8 | 8 | ครบ |
+| REQ-KH-13 | ลิงก์และรูปไม่เสีย | Medium | 1 | 1 | ครบ |
 
 ### เคสที่ยังไม่มีเทสต์อัตโนมัติ
 - ไม่มี
-
-### เทสต์ที่อ้าง ID ซึ่งไม่มีใน test case
-- TC-KH-01-02
 
 ## 7. คำถามถึงเจ้าของ requirement
 

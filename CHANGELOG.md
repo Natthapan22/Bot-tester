@@ -19,3 +19,11 @@
 - `plan` สร้าง `docs/<เว็บ>/test-plan.md`: ขอบเขต ความเสี่ยง เกณฑ์ traceability และคำถามถึงเจ้าของ requirement
 - `design` สร้าง `docs/<เว็บ>/test-cases.csv` ด้วย Equivalence Partitioning, Boundary Value, Decision Table, State Transition
 - ID ของ test case คงที่ แม้แทรก requirement ใหม่ และเก็บเคสที่คนเขียนเองไว้
+
+### เฟส 4: Visual, Accessibility, Performance, Security, Links
+- `@visual` เทียบภาพกับรอบก่อน รอบแรกเก็บ baseline และขึ้นเป็น "ข้าม"
+- `@a11y` ด้วย axe-core ตาม WCAG 2 A/AA
+- `@perf` วัด TTFB, load, LCP, INP, CLS ค่ากลางจาก 3 รอบ และ `bot-tester k6` โหลดเบาๆ (ใช้ Docker ถ้าไม่มี k6)
+- `@security` XSS ผ่านช่องกรอกและ URL, หน้าต้องล็อกอิน, security header, cookie flags
+- `@links` ไล่ลิงก์และรูปทั้งในและนอกเว็บ
+- `@perf` `@security` และ k6 รันได้เฉพาะเว็บที่ตั้ง `owned: true`

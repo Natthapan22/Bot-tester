@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { loadSite, siteNames, type Site } from './config.ts';
+import { k6 } from './k6.ts';
 import { design } from './design.ts';
 import { plan } from './plan.ts';
 import { report } from './report.ts';
@@ -11,6 +12,7 @@ const COMMANDS: Record<string, { help: string; exec: (site: Site, o: Options) =>
   design: { help: 'สร้าง test-cases.csv จาก requirements.md', exec: design },
   run: { help: 'รันเทสต์ เลือกชุดด้วย --tag (ค่าเริ่มต้น @regression)', exec: run },
   report: { help: 'สร้าง bug report จากผลรันล่าสุด', exec: report },
+  k6: { help: 'ยิงโหลดเบาๆ ด้วย k6 (เฉพาะเว็บของตัวเอง)', exec: k6 },
 };
 
 const usage = () => `ใช้: npx bot-tester <คำสั่ง> --site <ชื่อเว็บ>

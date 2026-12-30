@@ -33,6 +33,9 @@ export default defineSite({
     { key: 'not-found', title: 'path ที่ไม่มีตอบ 404', path: 'bot-tester-not-found', status: 404 },
   ],
 
+  // SPA บน GitHub Pages: เปิด *.html ตรงๆ เซิร์ฟเวอร์ตอบ 404 แล้วหน้าเว็บจัดการต่อเอง จึงไม่ใช่ลิงก์เสีย
+  links: { maxPages: 5, external: false, ignore: ['saucedemo\\.com/.+\\.html$'] },
+
   knownIssues: {
     'TC-SD-05-01': 'บั๊กจงใจของ problem_user: ทุกชิ้นใช้รูปเดียวกัน',
     'TC-SD-05-02': 'บั๊กจงใจของ problem_user: เพิ่มสินค้าบางชิ้นไม่ได้',

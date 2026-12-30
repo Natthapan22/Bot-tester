@@ -6,6 +6,7 @@ import { throttle } from './throttle.ts';
 export function guardPage(page: Page, site: Site) {
   const goto = page.goto.bind(page);
   page.goto = async (path, options) => {
+    if (path === 'about:blank') return goto(path, options);
     const url = siteUrl(site, path);
     assertAllowed(site, url);
     await throttle(url);

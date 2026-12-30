@@ -1,6 +1,6 @@
 ﻿ID,Requirement,ชื่อ,ขั้นตอน,ข้อมูลทดสอบ,ผลที่คาดหวัง,ประเภท,ความสำคัญ,เทคนิค,ที่มา
 TC-KH-01-01,REQ-KH-01,เปิดหน้าแรก,เปิดหน้าแรก,-,จำนวนบทเรียนเท่ากับใน manifest,Positive,Critical,Equivalence Partitioning,auto
-TC-KH-01-01,REQ-KH-01,เปิดหน้าแรก,เปิดหน้าแรก,-,ไฟล์บทเรียนทุกไฟล์ใน manifest โหลดสำเร็จ,Positive,Critical,Equivalence Partitioning,auto
+TC-KH-01-02,REQ-KH-01,เปิดหน้าแรก,เปิดหน้าแรก,-,ไฟล์บทเรียนทุกไฟล์ใน manifest โหลดสำเร็จ,Positive,Critical,Equivalence Partitioning,auto
 TC-KH-02-01,REQ-KH-02,ค้นหาด้วยชื่อบทเรียน,ค้นหาด้วยชื่อบทเรียน,-,เห็นบทเรียนนั้น,Positive,High,Equivalence Partitioning,auto
 TC-KH-02-02,REQ-KH-02,ค้นหาคำที่ไม่มี,ค้นหาคำที่ไม่มี,-,"แจ้ง ""ไม่พบ"" พร้อมคำที่ค้น",Negative,High,Equivalence Partitioning,auto
 TC-KH-02-03,REQ-KH-02,กดปุ่มกรองหมวดบนหน้าแรก,กดปุ่มกรองหมวดบนหน้าแรก,-,จำนวนบทตรงกับ manifest,Positive,High,Equivalence Partitioning,auto
@@ -23,10 +23,21 @@ TC-KH-06-02,REQ-KH-06,ด้านคำตอบ > กดการ์ด > ด�
 TC-KH-06-03,REQ-KH-06,กด Enter ที่การ์ดด้วยคีย์บอร์ด,กด Enter ที่การ์ดด้วยคีย์บอร์ด,-,พลิกเป็นด้านคำตอบ,Positive,Medium,Equivalence Partitioning,auto
 TC-KH-SMOKE-HOME,REQ-KH-07,หน้า home โหลดได้,เปิด /,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
 TC-KH-A11Y-HOME,REQ-KH-09,หน้า home ผ่านเกณฑ์การเข้าถึง,เปิด / > สแกนด้วย axe (WCAG 2 A/AA),-,ไม่มีปัญหาระดับ serious หรือ critical,Positive,Medium,ชุด @a11y,auto
+TC-KH-PERF-HOME,REQ-KH-11,หน้า home เร็วตามเกณฑ์,เปิด / 3 ครั้ง ใช้ค่ากลาง,-,"TTFB<=800ms, load<=4000ms, LCP<=2500ms, INP<=200ms, CLS<=0.1",Positive,Medium,ชุด @perf,auto
 TC-KH-SMOKE-CATEGORY,REQ-KH-07,หน้า category โหลดได้,เปิด #/category/testing-qa,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
 TC-KH-SMOKE-LESSON,REQ-KH-07,หน้า lesson โหลดได้,เปิด #/lesson/tester-course,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
 TC-KH-A11Y-LESSON,REQ-KH-09,หน้า lesson ผ่านเกณฑ์การเข้าถึง,เปิด #/lesson/tester-course > สแกนด้วย axe (WCAG 2 A/AA),-,ไม่มีปัญหาระดับ serious หรือ critical,Positive,Medium,ชุด @a11y,auto
 TC-KH-VISUAL-LESSON,REQ-KH-10,หน้า lesson หน้าตาไม่เปลี่ยนจากรอบก่อน,เปิด #/lesson/tester-course > แคปภาพเทียบ baseline,-,ต่างจาก baseline ไม่เกิน 1%,Positive,Low,ชุด @visual,auto
+TC-KH-PERF-LESSON,REQ-KH-11,หน้า lesson เร็วตามเกณฑ์,เปิด #/lesson/tester-course 3 ครั้ง ใช้ค่ากลาง,-,"TTFB<=800ms, load<=4000ms, LCP<=2500ms, INP<=200ms, CLS<=0.1",Positive,Medium,ชุด @perf,auto
 TC-KH-API-MANIFEST,REQ-KH-08,manifest ถูกโครงสร้าง id และ slug ไม่ซ้ำ,GET data/manifest.json,-,status 200 และโครงสร้าง JSON ถูกต้อง,Positive,High,ชุด @api,auto
 TC-KH-API-LESSON,REQ-KH-08,ไฟล์บทเรียนถูกโครงสร้าง,GET data/lessons/07-tester-course.json,-,status 200 และโครงสร้าง JSON ถูกต้อง,Positive,High,ชุด @api,auto
 TC-KH-API-LESSON-MISSING,REQ-KH-08,ไฟล์บทเรียนถูกโครงสร้าง: บทเรียนที่ไม่มีตอบ 404,GET data/lessons/bot-tester-not-found.json,-,status 404,Negative,High,ชุด @api,auto
+TC-KH-SECURITY-XSS-SEARCH,REQ-KH-12,ช่อง search ไม่รันสคริปต์ที่กรอก,เปิด / > กรอก payload,3 payload,แสดงเป็นข้อความ ไม่รันสคริปต์,Negative,Critical,ชุด @security,auto
+TC-KH-SECURITY-XSS-URL-CATEGORY,REQ-KH-12,ค่าใน URL category ไม่รันสคริปต์,เปิด #/category/{payload},3 payload,ไม่รันสคริปต์,Negative,Critical,ชุด @security,auto
+TC-KH-SECURITY-XSS-URL-LESSON,REQ-KH-12,ค่าใน URL lesson ไม่รันสคริปต์,เปิด #/lesson/{payload},3 payload,ไม่รันสคริปต์,Negative,Critical,ชุด @security,auto
+TC-KH-SECURITY-HEADER-STRICT-TRANSPORT-SECURITY,REQ-KH-12,มี security header strict-transport-security,เปิดหน้าแรก > ดู response header,-,มี strict-transport-security,Positive,Medium,ชุด @security,auto
+TC-KH-SECURITY-HEADER-CONTENT-SECURITY-POLICY,REQ-KH-12,มี security header content-security-policy,เปิดหน้าแรก > ดู response header,-,มี content-security-policy,Positive,Medium,ชุด @security,auto
+TC-KH-SECURITY-HEADER-X-CONTENT-TYPE-OPTIONS,REQ-KH-12,มี security header x-content-type-options,เปิดหน้าแรก > ดู response header,-,มี x-content-type-options,Positive,Medium,ชุด @security,auto
+TC-KH-SECURITY-HEADER-X-FRAME-OPTIONS,REQ-KH-12,มี security header x-frame-options,เปิดหน้าแรก > ดู response header,-,มี x-frame-options,Positive,Medium,ชุด @security,auto
+TC-KH-SECURITY-COOKIES,REQ-KH-12,cookie ตั้ง HttpOnly และ Secure,เปิดหน้าแรก > ดู cookie ของเว็บ,-,cookie ทุกตัวของเว็บมี HttpOnly และ Secure,Positive,High,ชุด @security,auto
+TC-KH-LINKS-ALL,REQ-KH-13,ลิงก์และรูปไม่เสีย,ไล่หน้าในเว็บไม่เกิน 25 หน้า > เช็กทุกลิงก์และรูป,-,ไม่มีลิงก์หรือรูปเสีย,Positive,Medium,ชุด @links,auto

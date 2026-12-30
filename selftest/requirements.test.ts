@@ -31,11 +31,12 @@ test('จับ requirement ที่ขัดกัน ขาด และว�
 test('แทรกเคสใหม่แล้ว ID เดิมไม่เลื่อน และเคสที่คนเขียนเองไม่หาย', () => {
   const row = (c: TestCase) => [c.id, c.requirement, c.title, c.steps, c.data, c.expected, c.kind, c.priority, c.technique, c.origin];
   try {
-    const first = buildCases(site, parseRequirements(req('- เกณฑ์: ก => 1\n- เกณฑ์: ข => 2')));
+    const first = buildCases(site, parseRequirements(req('- เกณฑ์: ก => 1\n- เกณฑ์: ข => 2\n- เกณฑ์: ข => 3')));
     const manual: TestCase = { ...first[0], id: 'TC-FX-01-90', title: 'เขียนเอง, มี "คำพูด"\nสองบรรทัด', origin: 'manual' };
     mkdirSync(docsDir(site), { recursive: true });
     writeFileSync(casesFile(site), toCsv([CSV_HEADER, ...[...first, manual].map(row)]));
-    const next = buildCases(site, parseRequirements(req('- เกณฑ์: ใหม่ => 0\n- เกณฑ์: ก => 1\n- เกณฑ์: ข => 2')));
+    const next = buildCases(site, parseRequirements(req('- เกณฑ์: ใหม่ => 0\n- เกณฑ์: ก => 1\n- เกณฑ์: ข => 2\n- เกณฑ์: ข => 3')));
+    assert.equal(new Set(next.map(c => c.id)).size, next.length, 'ID ห้ามซ้ำ');
     const id = (t: string) => next.find(c => c.title === t)?.id;
     assert.deepEqual([id('ก'), id('ข'), id(manual.title)], ['TC-FX-01-01', 'TC-FX-01-02', 'TC-FX-01-90']);
     assert.equal(id('ใหม่'), 'TC-FX-01-91');

@@ -35,3 +35,4 @@ TC-SD-A11Y-INVENTORY,REQ-SD-08,หน้า inventory ผ่านเกณฑ�
 TC-SD-VISUAL-INVENTORY,REQ-SD-09,หน้า inventory หน้าตาไม่เปลี่ยนจากรอบก่อน,ล็อกอินด้วย standard > เปิด inventory.html > แคปภาพเทียบ baseline,-,ต่างจาก baseline ไม่เกิน 1%,Positive,Low,ชุด @visual,auto
 TC-SD-API-HOME,REQ-SD-11,หน้าแรกตอบ 200,GET /,-,status 200,Positive,High,ชุด @api,auto
 TC-SD-API-NOT-FOUND,REQ-SD-11,path ที่ไม่มีตอบ 404,GET bot-tester-not-found,-,status 404,Negative,High,ชุด @api,auto
+TC-SD-LINKS-ALL,REQ-SD-10,ลิงก์และรูปไม่เสีย,ไล่หน้าในเว็บไม่เกิน 5 หน้า > เช็กทุกลิงก์และรูป,-,ไม่มีลิงก์หรือรูปเสีย,Positive,Medium,ชุด @links,auto

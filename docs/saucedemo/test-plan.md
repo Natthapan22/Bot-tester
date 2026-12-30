@@ -3,7 +3,7 @@
 > สร้างโดย `npx bot-tester plan --site saucedemo` จาก `sites/saucedemo/requirements.md` ห้ามแก้ไฟล์นี้ตรงๆ เพราะจะถูกเขียนทับ
 
 - เว็บ: https://www.saucedemo.com/
-- requirement 11 ข้อ, test case 36 เคส, มีเทสต์อัตโนมัติ 35 เคส
+- requirement 11 ข้อ, test case 37 เคส, มีเทสต์อัตโนมัติ 36 เคส
 
 ## 1. ขอบเขต
 
@@ -17,7 +17,7 @@
 
 ## 2. วิธีเทสต์
 - ฟังก์ชัน: `@smoke` `@e2e` บน Chrome, Firefox, WebKit, iPhone 13, Pixel 7
-- ชุดกลางจาก `site.config.ts`: `@smoke` `@a11y` `@visual` `@api`
+- ชุดกลางจาก `site.config.ts`: `@smoke` `@a11y` `@visual` `@api` `@links`
 - ออกแบบเคสด้วย Equivalence Partitioning, Boundary Value, Decision Table, State Transition
 - ข้อมูลทดสอบเป็นข้อมูลปลอมทั้งหมด
 
@@ -55,7 +55,7 @@
 | REQ-SD-07 | หน้าหลักพร้อมใช้งาน | Critical | 2 | 2 | ครบ |
 | REQ-SD-08 | ใช้งานได้ด้วยเทคโนโลยีช่วยเหลือ (WCAG 2 A/AA) | Medium | 2 | 2 | ครบ |
 | REQ-SD-09 | หน้าตาไม่เปลี่ยนโดยไม่ตั้งใจ | Low | 2 | 2 | ครบ |
-| REQ-SD-10 | ลิงก์และรูปไม่เสีย | Medium | 0 | 0 | ยังไม่มี test case |
+| REQ-SD-10 | ลิงก์และรูปไม่เสีย | Medium | 1 | 1 | ครบ |
 | REQ-SD-11 | เซิร์ฟเวอร์ตอบ status ถูกต้อง | High | 2 | 2 | ครบ |
 
 ### เคสที่ยังไม่มีเทสต์อัตโนมัติ

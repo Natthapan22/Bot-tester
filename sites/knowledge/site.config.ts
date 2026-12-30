@@ -25,4 +25,20 @@ export default defineSite({
       invalid: [{ key: 'missing', title: 'บทเรียนที่ไม่มีตอบ 404', path: 'data/lessons/bot-tester-not-found.json', status: 404 }],
     },
   ],
+
+  // LCP, INP, CLS ใช้เกณฑ์ "ดี" ของ Core Web Vitals
+  perf: { ttfbMs: 800, loadMs: 4000, lcpMs: 2500, inpMs: 200, cls: 0.1 },
+
+  security: {
+    inputs: [{ key: 'search', path: '', field: p => new HubPage(p).search }],
+    urls: [{ key: 'category', path: '#/category/{payload}' }, { key: 'lesson', path: '#/lesson/{payload}' }],
+    headers: ['strict-transport-security', 'content-security-policy', 'x-content-type-options', 'x-frame-options'],
+  },
+
+  links: { maxPages: 25, external: true, maxExternal: 40 },
+
+  knownIssues: {
+    'TC-KH-SECURITY-HEADER-X-CONTENT-TYPE-OPTIONS': 'GitHub Pages ตั้ง response header เองไม่ได้',
+    'TC-KH-SECURITY-HEADER-X-FRAME-OPTIONS': 'GitHub Pages ตั้ง response header เองไม่ได้',
+  },
 });
