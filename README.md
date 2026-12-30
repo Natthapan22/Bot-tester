@@ -34,22 +34,42 @@ npx bot-tester <คำสั่ง> --site <ชื่อเว็บ>
 git clone https://github.com/Natthapan22/Bot-tester.git
 cd Bot-tester
 npm install
-npx playwright install
-cp .env.example .env
+npm run setup
 ```
 
-เปิด `.env` แล้วกรอก `SAUCE_PASSWORD` ใช้รหัสที่แสดงอยู่บนหน้าแรกของ [saucedemo.com](https://www.saucedemo.com/) ใต้หัวข้อ "Password for all users" (เป็นเว็บฝึก รหัสเปิดเผยอยู่แล้ว แต่ repo นี้ไม่เก็บรหัสผ่านใดๆ) แล้วรัน:
+`npm run setup` ติดตั้งเบราว์เซอร์ สร้าง `.env` จาก `.env.example` และเพิ่มคำสั่ง `bot-tester` ให้ใช้ได้จากทุกโฟลเดอร์ รันซ้ำได้ ไม่ทับ `.env` เดิม
+
+เปิด `.env` แล้วกรอก `SAUCE_PASSWORD` ใช้รหัสที่แสดงอยู่บนหน้าแรกของ [saucedemo.com](https://www.saucedemo.com/) ใต้หัวข้อ "Password for all users" (เป็นเว็บฝึก รหัสเปิดเผยอยู่แล้ว แต่ repo นี้ไม่เก็บรหัสผ่านใดๆ) แล้วเลือกใช้แบบไหนก็ได้:
+
+**แบบ UI** พิมพ์คำเดียว หน้าเลือกเทสต์จะเปิดในเบราว์เซอร์ เลือกเว็บ ชุดเทสต์ เบราว์เซอร์ แล้วกดเริ่ม
 
 ```sh
-npx bot-tester run --site saucedemo --tag @smoke
+bot-tester
+```
+
+**แบบคำสั่ง**
+
+```sh
+bot-tester run --site saucedemo --tag @smoke
 ```
 
 ควรเห็น `20 passed` บน Linux ถ้าเบราว์เซอร์เปิดไม่ขึ้นให้ใช้ `npx playwright install --with-deps`
+
+ถ้า setup เพิ่มคำสั่งกลางไม่ได้ (เครื่องที่ทำงานมักไม่ให้สิทธิ์) ใช้ `npx bot-tester` ในโฟลเดอร์นี้แทนได้ทุกคำสั่ง
+
+### ย้ายเครื่องหรืออัปเดต
+
+- **เครื่องใหม่:** ทำ 4 บรรทัดด้านบนซ้ำ แล้วกรอก `.env` ใหม่ (ส่งต่อผ่าน password manager ไม่ใช่แชตหรือ git)
+- **อัปเดต:** `git pull && npm install && npm run setup`
+- **อย่าลบหรือย้ายโฟลเดอร์นี้** คำสั่ง `bot-tester` ชี้มาที่นี่ ถ้าย้ายให้รัน `npm run setup` ใหม่
+- ผลรันเก่าและ baseline ของ `@visual` อยู่ในเครื่องเดิม ถ้าอยากได้ประวัติให้คัดลอก `reports/` ไปด้วย ส่วน baseline ให้เก็บใหม่ในเครื่องใหม่
+- **ถอนการติดตั้ง:** `npm uninstall -g bot-tester` แล้วลบโฟลเดอร์
 
 ## 4. คำสั่งทั้งหมด
 
 | คำสั่ง | ตัวอย่าง | ผลที่ได้ |
 | --- | --- | --- |
+| (ไม่ใส่) | `bot-tester` | หน้า UI ให้เลือกเทสต์ ปิดด้วย Ctrl+C |
 | `plan` | `npx bot-tester plan --site saucedemo` | test plan, traceability matrix, คำถามถึงเจ้าของ requirement |
 | `design` | `npx bot-tester design --site saucedemo` | CSV เปิดใน Excel/Google Sheets ได้ |
 | `run` | `npx bot-tester run --site saucedemo --tag @e2e` | ผลเทสต์ พร้อม screenshot, video, trace ของตัวที่พัง |
@@ -65,6 +85,7 @@ npx bot-tester run --site saucedemo --tag @smoke
 | `--tag <@tag>` | เลือกชุดเทสต์ ไม่ใส่ = `@regression` (ทุกชุด) |
 | `--project <ชื่อ>` | `chromium` `firefox` `webkit` `iphone-13` `pixel-7` ใส่ซ้ำได้ |
 | `--headed` | เปิดหน้าต่างเบราว์เซอร์ให้เห็น |
+| `--pick` | ใช้กับ `run` เปิดหน้าต่าง Playwright ให้ติ๊กทีละเทสต์ (ไม่บันทึกลงรายงาน) |
 | `--update-snapshots` | ใช้ภาพรอบนี้เป็น baseline ใหม่ของ `@visual` |
 | `--github-issues` | เปิด GitHub Issue ให้บั๊กใหม่ |
 
@@ -271,6 +292,7 @@ GitHub หยุดรอบเช้าเองถ้า repo public ไม่
 bin/bot-tester.mjs        ตัวเรียก CLI
 src/                      โค้ดหลักของบอท
   cli.ts                  คำสั่งและตัวเลือก
+  ui.ts ui.html           หน้า UI เปิดได้เฉพาะในเครื่องตัวเอง
   config.ts               รูปแบบ site.config.ts, allowlist, อ่าน .env
   fixtures.ts             test/expect ที่มี allowlist, หน่วงเวลา, loginAs
   suites.ts               ชุดเทสต์กลางที่สร้างจาก config
@@ -286,6 +308,7 @@ tests/<เว็บ>/             เทสต์เฉพาะเว็บ
 docs/<เว็บ>/              test plan และ test case ที่บอทสร้าง
 perf/light.k6.js          สคริปต์โหลดเบา
 selftest/                 เทสต์ของตัวบอท กับเว็บจำลองที่ฝังบั๊กไว้ (npm test)
+scripts/setup.mjs         ติดตั้งลงเครื่อง (npm run setup)
 scripts/check-secrets.mjs เช็กความลับก่อน commit
 reports/ playwright-report/ test-results/ snapshots/   ผลรัน ไม่ขึ้น git
 ```

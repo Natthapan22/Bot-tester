@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isForbidden } from '../src/forbidden.ts';
@@ -145,4 +145,31 @@ test('เจอ 429 แล้วหยุด บอกว่าบอทถี�
   assert.match(out, /หยุดสำรวจ: เว็บตอบ 429/);
   const r = JSON.parse(readFileSync(`${root}/reports/fixture/explore.json`, 'utf8'));
   assert.ok(!r.problems.some((p: any) => /^429/.test(p.message)));
+});
+
+test('UI สั่งรันได้ และกันเว็บอื่นสั่งแทน', async () => {
+  const ui = spawn(process.execPath, ['bin/bot-tester.mjs'], { cwd: root, env: { ...env, BOT_NO_OPEN: '1' } });
+  try {
+    const url = await new Promise<string>((ok, no) => {
+      ui.stdout.on('data', d => { const m = /http:\/\/127\.0\.0\.1:\d+\//.exec(String(d)); if (m) ok(m[0]); });
+      ui.on('exit', () => no(new Error('UI ปิดตัวเอง')));
+    });
+    const token = /TOKEN = '(\w+)'/.exec(await (await fetch(url)).text())![1];
+    const post = (body: object, t = token) => fetch(`${url}api/run`, { method: 'POST', headers: { 'x-token': t }, body: JSON.stringify(body) });
+    const good = { site: 'fixture', command: 'run', tag: '@api', projects: ['chromium'] };
+
+    assert.equal((await post(good, 'wrong')).status, 403, 'ไม่มี token ต้องสั่งไม่ได้');
+    const rebind = await new Promise<number>(r => request(url, { headers: { host: 'evil.example' } }, res => { res.resume(); r(res.statusCode!); }).end());
+    assert.equal(rebind, 403, 'Host อื่นต้องเปิดไม่ได้');
+    for (const p of ['.env', 'package.json', 'reports/..%2f.env', 'reports/%2e%2e/.env']) assert.equal((await fetch(url + p)).status, 404, p);
+    for (const bad of [{ site: '../x' }, { command: 'k6; ls' }, { tag: '--config=x' }, { projects: ['--headed'] }]) assert.equal((await post({ ...good, ...bad })).status, 400, JSON.stringify(bad));
+
+    assert.equal((await post(good)).status, 202);
+    assert.equal((await post(good)).status, 409, 'รันซ้อนไม่ได้');
+    let state: any;
+    do { await new Promise(r => setTimeout(r, 300)); state = await (await fetch(`${url}api/state`)).json(); } while (state.running);
+    assert.equal(state.job.code, 1, 'เว็บจำลองมีบั๊ก ต้องรายงานว่าพบปัญหา');
+    const summary = await fetch(url.slice(0, -1) + state.sites[0].links.summary);
+    assert.match(await summary.text(), /TC-FX-API-LEAKY/);
+  } finally { ui.kill(); }
 });

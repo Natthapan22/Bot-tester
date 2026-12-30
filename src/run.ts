@@ -6,7 +6,7 @@ import { ROOT, missingEnv, type Site } from './config.ts';
 import { newFailures, readResults, reportDir } from './results.ts';
 import { OWNED_ONLY, TAGS } from './suites.ts';
 
-export interface RunOptions { tag?: string; project?: string[]; headed?: boolean; updateSnapshots?: boolean }
+export interface RunOptions { tag?: string; project?: string[]; headed?: boolean; updateSnapshots?: boolean; /** เปิดหน้าต่าง Playwright ให้เลือกทีละเทสต์ */ pick?: boolean }
 
 const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
 
@@ -25,10 +25,16 @@ export function run(site: Site, opts: RunOptions = {}): number {
   if (opts.headed) args.push('--headed');
   if (opts.updateSnapshots) args.push('--update-snapshots');
 
-  rmSync(join(reportDir(site), 'results.json'), { force: true });
-  const { status } = spawnSync(process.execPath, args, {
+  const spawn = () => spawnSync(process.execPath, args, {
     cwd: ROOT, stdio: 'inherit', env: { ...process.env, BOT_SITE: site.name, BOT_TAG: tag },
-  });
+  }).status;
+  if (opts.pick) { // โหมดนี้ไม่เขียน results.json จึงไม่แตะผลรอบก่อน
+    args.push('--ui');
+    return spawn() ?? 1;
+  }
+
+  rmSync(join(reportDir(site), 'results.json'), { force: true });
+  const status = spawn();
 
   const result = readResults(site);
   if (!result || result.errors.length || !result.tests.length) return status || 1;
