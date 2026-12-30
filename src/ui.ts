@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import { addSite, type NewSite } from './add-site.ts';
 import { ROOT, loadSite, missingEnv, siteNames } from './config.ts';
 import { removeSite } from './remove-site.ts';
+import { MAX_PAGES } from './scan.ts';
 import { OWNED_ONLY, TAGS } from './suites.ts';
 
 /** ตั้งโดย bin/bot.mjs เมื่อรันใน Docker */
@@ -15,7 +16,7 @@ const { BOT_DOCKER, BOT_UI_PORT, BOT_PICK_PORT } = process.env;
 const PORT = Number(BOT_UI_PORT ?? 4600);
 // ใน container ต้องรับจากข้างนอกได้ ฝั่งเครื่องจริงเปิดพอร์ตให้เฉพาะ 127.0.0.1
 const HOST = BOT_DOCKER ? '0.0.0.0' : '127.0.0.1';
-const COMMANDS = ['all', 'run', 'pick', 'explore', 'plan', 'design', 'report'];
+const COMMANDS = ['scan', 'all', 'run', 'pick', 'explore', 'plan', 'design', 'report'];
 const PROJECTS = ['chromium', 'firefox', 'webkit', 'iphone-13', 'pixel-7'];
 /** โฟลเดอร์ผลรันที่เปิดดูผ่านหน้าเว็บได้ นอกนั้นไม่ได้ (เช่น .env) */
 const PUBLIC = ['reports', 'playwright-report', 'docs'];
@@ -48,7 +49,7 @@ async function state() {
       const has = (p: string) => (existsSync(join(ROOT, p)) ? `/${p}` : null);
       return {
         name, baseURL: s.baseURL, owned: s.owned, explore: !!s.explore, missing: missingEnv(s),
-        links: { summary: has(`reports/${name}/summary.html`), tests: has(`playwright-report/${name}/index.html`), plan: has(`docs/${name}/test-plan.md`), cases: has(`docs/${name}/test-cases.csv`) },
+        links: { scan: has(`reports/${name}/scan.html`), summary: has(`reports/${name}/summary.html`), tests: has(`playwright-report/${name}/index.html`), plan: has(`docs/${name}/test-plan.md`), cases: has(`docs/${name}/test-cases.csv`) },
       };
     } catch (e) { return { name, error: e instanceof Error ? e.message : String(e) }; }
   }));
@@ -83,6 +84,11 @@ async function start(input: Record<string, unknown>) {
 
   const args = [command === 'pick' ? 'run' : command, '--site', site];
   if (command === 'pick') args.push('--pick');
+  if (command === 'scan') {
+    if (!Number.isInteger(input.pages) || (input.pages as number) < 1 || (input.pages as number) > MAX_PAGES) return `จำนวนหน้าต้องเป็น 1 ถึง ${MAX_PAGES}`;
+    args.push('--pages', String(input.pages));
+    if (input.interact === true) args.push('--interact');
+  }
   if (command === 'run' || command === 'all') {
     args.push('--tag', tag, ...projects.flatMap(p => ['--project', p]));
     if (headed === true) args.push('--headed');

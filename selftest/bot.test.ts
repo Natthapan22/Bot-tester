@@ -108,6 +108,46 @@ test('explore จับ error ได้ครบชนิดและไม่�
   assert.ok(!r.pages.some((u: string) => !u.startsWith('http://127.0.0.1')), 'ห้ามออกนอก allowlist');
 });
 
+test('scan ไล่ครบทั้งเว็บจาก URL เดียว รวมบั๊กซ้ำ และไม่กดอะไร', async () => {
+  hits.length = 0;
+  const { code, out } = await bot('scan');
+  assert.equal(code, 1, out);
+  const r = JSON.parse(readFileSync(`${root}/reports/fixture/explore.json`, 'utf8'));
+  assert.deepEqual([r.failed, r.pending], [[], []], out);
+  const has = (path: string) => r.pages.includes(`http://127.0.0.1:${PORT}${path}`);
+  for (const p of ['/', '/more', '/item/8', '/deep/6', '/hidden', '/private']) assert.ok(has(p), `ไม่ได้เปิด ${p}`);
+  assert.equal(new Set(r.pages).size, r.pages.length, 'ห้ามเปิดหน้าซ้ำ');
+  assert.ok(!r.pages.some((u: string) => /utm_|#section/.test(u)));
+
+  const find = (kind: string, text: RegExp) => r.problems.filter((p: any) => p.kind === kind && text.test(p.message));
+  assert.equal(find('script error', /ราคาไม่ขึ้น/).length, 1, 'บั๊กเดียวกัน 8 หน้าต้องรวมเป็นตัวเดียว');
+  assert.equal(find('script error', /ราคาไม่ขึ้น/)[0].pages.length, 8);
+  assert.equal(find('script error', /บั๊กลึก/).length, 1);
+  assert.equal(find('console error', /หน้าที่ซ่อน/).length, 1);
+  assert.equal(find('หน้าขาว', /blank/).length, 1);
+  assert.equal(find('ล้นจอมือถือ', /div/).length, 1);
+  assert.equal(find('การเข้าถึง', /label/).length, 1);
+  assert.deepEqual(find('ลิงก์เสีย', /dead-link/)[0].steps, [`ล็อกอินด้วยผู้ใช้ "tester"`, `เปิด http://127.0.0.1:${PORT}/`, `กดลิงก์ไป http://127.0.0.1:${PORT}/dead-link`]);
+  assert.equal(find('ลิงก์เสีย', /file\.pdf/).length, 1);
+
+  assert.equal(r.actions, 0);
+  assert.ok(!hits.some(h => h.includes('/danger') || h.includes('/api/crash')), 'ค่าเริ่มต้นห้ามกดปุ่มหรือเปิดลิงก์ที่มีผล');
+  const report = readFileSync(`${root}/reports/fixture/scan.html`, 'utf8');
+  for (const t of ['เปิดครบทุกหน้าที่หาเจอ', 'สิ่งที่รอบนี้ยังไม่ได้ตรวจ', 'ราคาไม่ขึ้น']) assert.ok(report.includes(t), t);
+  assert.ok(!report.includes(PASSWORD));
+});
+
+test('scan บอกตรงๆ เมื่อยังไม่ครบ และ --interact กดปุ่มแต่ไม่แตะของอันตราย', async () => {
+  const few = await bot('scan', '--pages', '3');
+  assert.match(few.out, /ยังไม่ครบทั้งเว็บ: พบอีก \d+ หน้า/);
+  assert.match(readFileSync(`${root}/reports/fixture/scan.html`, 'utf8'), /ยังไม่ครบทั้งเว็บ: เปิด 3 จาก/);
+  assert.equal((await bot('scan', '--pages', 'abc')).code, 1);
+  hits.length = 0;
+  const { out } = await bot('scan', '--interact');
+  assert.ok(hits.includes('GET /api/crash'), out);
+  assert.deepEqual(hits.filter(h => h.includes('/danger')), []);
+});
+
 test('report เขียน bug report ครบหัวข้อและไม่เผยความลับ', async () => {
   const { code, out } = await bot('report');
   assert.equal(code, 0, out);

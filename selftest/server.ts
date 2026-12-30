@@ -16,7 +16,10 @@ const page = (title: string, body: string) => `<!doctype html><html lang="th"><h
 const loginForm = `<form method="post" action="/login"><label>ชื่อผู้ใช้ <input name="user"></label><label>รหัสผ่าน <input name="pass" type="password"></label><button>เข้าสู่ระบบ</button></form>`;
 
 const PAGES: Record<string, () => string> = {
-  '/': () => page('หน้าแรก', `<a href="/search">ค้นหา</a> <a href="/safe-search">ค้นหาแบบปลอดภัย</a> <a href="/buttons">ปุ่ม</a> <a href="/wide">กว้าง</a> <a href="/blank">ขาว</a> <a href="/dead-link">ลิงก์เสีย</a> <a href="https://example.com/">เว็บนอก</a><img src="/dead.png" alt="รูปเสีย"><script>fetch('/data.json')</script>`),
+  '/': () => page('หน้าแรก', `<a href="/search">ค้นหา</a> <a href="/safe-search">ค้นหาแบบปลอดภัย</a> <a href="/buttons">ปุ่ม</a> <a href="/wide">กว้าง</a> <a href="/blank">ขาว</a> <a href="/dead-link">ลิงก์เสีย</a> <a href="/more">เพิ่มเติม</a> <a href="https://example.com/">เว็บนอก</a><img src="/dead.png" alt="รูปเสีย"><script>fetch('/data.json')</script>`),
+  // เว็บหลายหน้า: บั๊กเดียวกันในสินค้า 8 หน้า และบั๊กที่ซ่อนลึก 6 ชั้น
+  '/more': () => page('เพิ่มเติม', `<a href="/deep/1">ลึก</a> <a href="/file.pdf">คู่มือ</a> <a href="/deep/1#section">จุดเดิม</a> <a href="/deep/1?utm_source=x">จุดเดิม</a> <a href="/danger/get?action=1">ทำ</a> ${Array.from({ length: 8 }, (_, i) => `<a href="/item/${i + 1}">สินค้า ${i + 1}</a>`).join(' ')}`),
+  '/hidden': () => page('ไม่มีลิงก์ถึง', '<script>console.error("บั๊กในหน้าที่ซ่อน")</script>'),
   '/login': () => page('เข้าสู่ระบบ', loginForm),
   // บั๊ก: ไม่ตรวจการล็อกอิน
   '/admin': () => page('ผู้ดูแล', 'ข้อมูลลับ'),
@@ -63,6 +66,13 @@ export const server = createServer(async (req, res) => {
     return html(page('ค้นหา', `<form><label>คำค้น <input name="q" type="search"></label></form><p>ผลของ ${shown}</p>`));
   }
   if (url.pathname === '/slow') { await new Promise(r => setTimeout(r, 900)); return html(page('ช้า', 'มาแล้ว')); }
+  const item = /^\/item\/(\d+)$/.exec(url.pathname);
+  if (item) return html(page(`สินค้า ${item[1]}`, '<script>throw new Error("ราคาไม่ขึ้น")</script>'));
+  const deep = /^\/deep\/([1-6])$/.exec(url.pathname);
+  if (deep) return html(page(`ชั้น ${deep[1]}`, deep[1] === '6' ? '<script>throw new Error("บั๊กลึก")</script>' : `<a href="/deep/${Number(deep[1]) + 1}">ลงไปอีก</a>`));
+  if (url.pathname === '/robots.txt') return send(200, `Sitemap: http://127.0.0.1:${PORT}/index-map.xml`, 'text/plain');
+  if (url.pathname === '/index-map.xml') return send(200, `<sitemapindex><sitemap><loc>http://127.0.0.1:${PORT}/pages.xml</loc></sitemap></sitemapindex>`, 'application/xml');
+  if (url.pathname === '/pages.xml') return send(200, `<urlset><url><loc>http://127.0.0.1:${PORT}/hidden</loc></url></urlset>`, 'application/xml');
   if (url.pathname === '/data.json') return send(200, { n: ++served.data });
   if (url.pathname === '/limited') return send(429, 'slow down', 'text/plain');
   if (PAGES[url.pathname]) return html(PAGES[url.pathname]());

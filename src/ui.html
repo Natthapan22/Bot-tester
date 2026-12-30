@@ -59,6 +59,17 @@
       <div class="siteActions"><button type="button" class="link" id="addOpen">+ เพิ่มเว็บ</button><button type="button" class="link bad" id="remove">ลบเว็บนี้</button></div>
     </fieldset>
     <fieldset id="commands"><legend>จะให้ทำอะไร</legend></fieldset>
+    <div id="scanOptions">
+      <fieldset>
+        <legend><label for="pages">เปิดไม่เกินกี่หน้า</label></legend>
+        <select id="pages"><option value="30">30 หน้า (ลองก่อน)</option><option value="100" selected>100 หน้า</option><option value="300">300 หน้า</option><option value="1000">1,000 หน้า</option></select>
+        <p class="note muted">ถ้าเว็บมีมากกว่านี้ รายงานจะบอกว่าเหลืออีกกี่หน้า</p>
+      </fieldset>
+      <fieldset>
+        <label class="check"><input type="checkbox" id="interact" aria-describedby="interactHint"> กดปุ่มและส่งฟอร์มด้วย</label>
+        <p class="note muted" id="interactHint">เจอบั๊กมากขึ้น แต่ส่งข้อมูลจริง ใช้กับเว็บทดสอบเท่านั้น บอทไม่กดปุ่มลบหรือจ่ายเงิน</p>
+      </fieldset>
+    </div>
     <div id="runOptions">
       <fieldset>
         <legend><label for="tag">ชุดเทสต์</label></legend>
@@ -82,6 +93,7 @@
 const TOKEN = '__TOKEN__';
 const $ = id => document.getElementById(id);
 const COMMANDS = [
+  ['scan', 'สแกนทั้งเว็บ', 'ไล่ทุกหน้าจาก URL เดียว แล้วรวมบั๊กให้'],
   ['run', 'รันเทสต์', 'เลือกชุดและเบราว์เซอร์ แล้วสรุปผลให้'],
   ['pick', 'เลือกทีละเทสต์', 'เปิดหน้าของ Playwright ให้ติ๊กเองและดูทีละขั้น'],
   ['all', 'ทำครบทุกขั้น', 'วางแผน ออกแบบ รัน สำรวจ สรุปผล'],
@@ -92,7 +104,7 @@ const COMMANDS = [
 ];
 const TAGS = { '@smoke': 'เช็กเร็ว หน้าหลักและล็อกอิน', '@regression': 'ทุกชุดรวมกัน', '@e2e': 'flow ผู้ใช้จริง', '@api': 'API', '@visual': 'หน้าตาเทียบรอบก่อน', '@a11y': 'การเข้าถึง (WCAG)', '@links': 'ลิงก์และรูปเสีย', '@perf': 'ความเร็ว', '@security': 'ความปลอดภัยพื้นฐาน' };
 const PROJECTS = { chromium: 'Chrome', firefox: 'Firefox', webkit: 'Safari (WebKit)', 'iphone-13': 'iPhone 13', 'pixel-7': 'Pixel 7' };
-const LINKS = { summary: 'สรุปผล', tests: 'ผลทุกเทสต์', plan: 'Test plan', cases: 'Test case (CSV)' };
+const LINKS = { scan: 'ผลสแกนทั้งเว็บ', summary: 'สรุปผล', tests: 'ผลทุกเทสต์', plan: 'Test plan', cases: 'Test case (CSV)' };
 let state, running = false, picking = false;
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -115,8 +127,9 @@ function refresh() {
     o.textContent = `${TAGS[o.value] ?? ''} ${o.value}${o.disabled ? ' (เฉพาะเว็บของตัวเอง)' : ''}`;
   }
   if ($('tag').selectedOptions[0]?.disabled) $('tag').value = '@smoke';
+  $('scanOptions').hidden = command() !== 'scan';
   $('runOptions').hidden = !['run', 'all'].includes(command());
-  const needsEnv = ['run', 'pick', 'all', 'explore'].includes(command());
+  const needsEnv = ['scan', 'run', 'pick', 'all', 'explore'].includes(command());
   $('run').disabled = running || !s || !!s.error || (needsEnv && s.missing.length > 0);
   $('stop').disabled = !running;
   $('remove').hidden = !s;
@@ -178,7 +191,7 @@ $('add').addEventListener('submit', async e => {
     if (!res.ok) { $('addError').textContent = text; return; }
     await load();
     $('site').value = text;
-    $('tag').value = '@smoke';
+    document.querySelector('[value=scan]').checked = true;
     refresh();
     showAdd(false);
     $('run').focus();
@@ -196,7 +209,7 @@ $('form').addEventListener('submit', e => {
   e.preventDefault();
   const projects = [...$('projects').querySelectorAll(':checked')].map(i => i.value);
   if (['run', 'all'].includes(command()) && !projects.length) { $('error').textContent = 'เลือกเบราว์เซอร์อย่างน้อยหนึ่งตัว'; return; }
-  post('/api/run', { site: $('site').value, command: command(), tag: $('tag').value, projects, headed: $('headed').checked });
+  post('/api/run', { site: $('site').value, command: command(), tag: $('tag').value, projects, headed: $('headed').checked, pages: Number($('pages').value), interact: $('interact').checked });
 });
 $('stop').addEventListener('click', () => post('/api/stop'));
 

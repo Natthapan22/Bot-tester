@@ -42,5 +42,5 @@ export default defineSite({
     headers: ['x-content-type-options', 'content-security-policy'],
   },
   links: { maxPages: 8, external: false },
-  explore: { maxDepth: 2, maxPages: 12, maxActions: 20 },
+  explore: { maxDepth: 2, maxPages: 25, maxActions: 20 },
 });

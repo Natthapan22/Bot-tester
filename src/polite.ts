@@ -1,22 +1,26 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { isAllowed, type Site } from './config.ts';
 
 const TTL_MS = 15 * 60_000;
-const dir = join(tmpdir(), 'bot-tester-cache');
+const shared = join(tmpdir(), 'bot-tester-cache');
+/** ตอนสแกนทั้งเว็บ ไฟล์พวกนี้โหลดครั้งเดียวพอ (Playwright ปิด cache ของเบราว์เซอร์เมื่อมีการดัก request) */
+const STATIC = /\.(m?js|css|json|woff2?|ttf|otf|png|jpe?g|gif|svg|webp|avif|ico)(\?|$)/i;
 
 /**
  * ทุกเทสต์เปิดเบราว์เซอร์สะอาดจึงโหลดไฟล์เดิมใหม่หมด เว็บที่โหลดไฟล์ข้อมูลทีละร้อยจะโดนยิงหลายหมื่นครั้ง
  * ไฟล์ที่ตรงกับ reuseResponses จะโหลดจริงครั้งแรก แล้วใช้ซ้ำข้ามเทสต์ 15 นาที (เฉพาะที่ตอบสำเร็จ)
  */
-export async function reuseResponses(context: BrowserContext, site: Site) {
-  const match = site.reuseResponses;
-  if (!match) return;
-  mkdirSync(dir, { recursive: true });
-  await context.route(url => isAllowed(site, url.href) && match.test(url.href), async route => {
+export async function reuseResponses(context: BrowserContext, site: Site, scan = false) {
+  const own = site.reuseResponses;
+  if (!own && !scan) return;
+  mkdirSync(shared, { recursive: true });
+  // สแกนใช้ที่เก็บใหม่ทุกครั้ง แก้เว็บแล้วสแกนซ้ำต้องเห็นของใหม่
+  const dir = scan ? mkdtempSync(join(shared, 'scan-')) : shared;
+  await context.route(url => isAllowed(site, url.href) && (!!own?.test(url.href) || (scan && STATIC.test(url.pathname))), async route => {
     if (route.request().method() !== 'GET') return route.fallback();
     const file = join(dir, createHash('sha256').update(route.request().url()).digest('hex'));
     if (existsSync(file) && Date.now() - statSync(file).mtimeMs < TTL_MS) {
