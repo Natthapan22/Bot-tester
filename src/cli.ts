@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { loadSite, siteNames, type Site } from './config.ts';
+import { explore } from './explore.ts';
 import { k6 } from './k6.ts';
 import { design } from './design.ts';
 import { plan } from './plan.ts';
@@ -11,9 +12,24 @@ const COMMANDS: Record<string, { help: string; exec: (site: Site, o: Options) =>
   plan: { help: 'สร้าง test plan, traceability และคำถามจาก requirements.md', exec: plan },
   design: { help: 'สร้าง test-cases.csv จาก requirements.md', exec: design },
   run: { help: 'รันเทสต์ เลือกชุดด้วย --tag (ค่าเริ่มต้น @regression)', exec: run },
-  report: { help: 'สร้าง bug report จากผลรันล่าสุด', exec: report },
+  explore: { help: 'เดินสำรวจเว็บเอง กดปุ่ม กรอกฟอร์ม แล้วจับ error', exec: explore },
+  report: { help: 'สร้าง bug report และสรุป HTML จากผลล่าสุด', exec: report },
+  all: { help: 'plan > design > run > explore > report', exec: all },
   k6: { help: 'ยิงโหลดเบาๆ ด้วย k6 (เฉพาะเว็บของตัวเอง)', exec: k6 },
 };
+
+/** ขั้นไหนพังก็ทำขั้นถัดไปต่อ เพื่อให้ได้รายงานเสมอ แล้วค่อยคืน exit code รวม */
+async function all(site: Site, o: Options): Promise<number> {
+  let code = 0;
+  for (const name of ['plan', 'design', 'run', ...(site.explore ? ['explore'] : []), 'report']) {
+    console.log(`\n=== ${name} ===`);
+    try { code = Math.max(code, await COMMANDS[name].exec(site, o)); } catch (e) {
+      console.error(e instanceof Error ? e.message : e);
+      code = 1;
+    }
+  }
+  return code;
+}
 
 const usage = () => `ใช้: npx bot-tester <คำสั่ง> --site <ชื่อเว็บ>
 
@@ -25,14 +41,15 @@ ${Object.entries(COMMANDS).map(([k, c]) => `  ${k.padEnd(8)} ${c.help}`).join('\
   --tag <@tag>          @smoke @e2e @regression @api @visual @a11y @perf @security @links
   --project <ชื่อ>      chromium firefox webkit iphone-13 pixel-7 (ใส่ซ้ำได้)
   --headed              เปิดหน้าต่างเบราว์เซอร์ให้เห็น
-  --update-snapshots    ใช้ภาพรอบนี้เป็น baseline ใหม่ของ @visual`;
+  --update-snapshots    ใช้ภาพรอบนี้เป็น baseline ใหม่ของ @visual
+  --github-issues       เปิด GitHub Issue ให้บั๊กใหม่ (ปิดไว้เป็นค่าเริ่มต้น)`;
 
 try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       site: { type: 'string' }, tag: { type: 'string' }, project: { type: 'string', multiple: true },
-      headed: { type: 'boolean' }, 'update-snapshots': { type: 'boolean' },
+      headed: { type: 'boolean' }, 'update-snapshots': { type: 'boolean' }, 'github-issues': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -43,6 +60,7 @@ try {
   } else {
     process.exitCode = await command.exec(await loadSite(values.site ?? ''), {
       tag: values.tag, project: values.project, headed: values.headed, updateSnapshots: values['update-snapshots'],
+      githubIssues: values['github-issues'],
     });
   }
 } catch (e) {

@@ -1,10 +1,295 @@
 # Bot-tester
 
-บอท QA ครบวงจรด้วย TypeScript + Playwright Test (กำลังพัฒนา คู่มือฉบับเต็มมาในเฟส 5)
+[![QA](https://github.com/Natthapan22/Bot-tester/actions/workflows/qa.yml/badge.svg)](https://github.com/Natthapan22/Bot-tester/actions/workflows/qa.yml)
+
+บอท QA ตัวเดียวที่ทำงานแทน 5 ตำแหน่ง สร้างด้วย TypeScript + Playwright Test สั่งผ่าน CLI เดียว
+
+> **ใช้กับเว็บที่คุณเป็นเจ้าของหรือได้รับอนุญาตเท่านั้น** อ่าน [ข้อควรระวัง](#11-ข้อควรระวัง) ก่อนใช้กับเว็บที่ทำงาน
+
+## 1. บอทนี้คืออะไร
 
 ```sh
+npx bot-tester <คำสั่ง> --site <ชื่อเว็บ>
+```
+
+| ตำแหน่ง | คำสั่ง | ทำอะไร | ได้อะไร |
+| --- | --- | --- | --- |
+| QA Engineer | `plan` | อ่าน requirement วางแผน หาจุดที่ไม่ชัดหรือขัดกัน | `docs/<เว็บ>/test-plan.md` |
+| Software Test Engineer | `design` | ออกแบบ test case และข้อมูลปลอม | `docs/<เว็บ>/test-cases.csv` |
+| Automation Test Engineer | `run` | รันเทสต์บน Chrome, Firefox, WebKit, iPhone 13, Pixel 7 | `playwright-report/<เว็บ>/` |
+| Software Tester | `explore` | เดินเว็บเอง กดปุ่ม กรอกฟอร์ม จับ error | `reports/<เว็บ>/explore.json` |
+| QA Tester | `report` | เขียน bug report สรุปผล แจ้งทีม | `reports/bugs/`, `reports/<เว็บ>/summary.html` |
+
+`plan` และ `design` ทำงานด้วยกฎตายตัว ไม่ได้ใช้ AI ผลจึงเหมือนเดิมทุกครั้งและไม่ส่ง requirement ออกไปไหน แต่จับได้เฉพาะปัญหาที่มีรูปแบบชัด (คำที่วัดไม่ได้, กรณีที่ไม่ระบุผล, ค่าที่ขัดกัน) ความหมายที่ขัดกันแบบภาษาคนยังต้องให้คนอ่าน
+
+## 2. สิ่งที่ต้องมีก่อน
+
+- [Node.js](https://nodejs.org/) 22 ขึ้นไป (`node -v`)
+- [Git](https://git-scm.com/)
+- เฉพาะคำสั่ง `k6`: [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) หรือ Docker
+
+## 3. เริ่มใช้ใน 5 นาที
+
+```sh
+git clone https://github.com/Natthapan22/Bot-tester.git
+cd Bot-tester
 npm install
 npx playwright install
-cp .env.example .env      # แล้วกรอก SAUCE_PASSWORD (ดูได้ที่หน้าแรกของ saucedemo.com)
+cp .env.example .env
+```
+
+เปิด `.env` แล้วกรอก `SAUCE_PASSWORD` ใช้รหัสที่แสดงอยู่บนหน้าแรกของ [saucedemo.com](https://www.saucedemo.com/) ใต้หัวข้อ "Password for all users" (เป็นเว็บฝึก รหัสเปิดเผยอยู่แล้ว แต่ repo นี้ไม่เก็บรหัสผ่านใดๆ) แล้วรัน:
+
+```sh
 npx bot-tester run --site saucedemo --tag @smoke
 ```
+
+ควรเห็น `20 passed` บน Linux ถ้าเบราว์เซอร์เปิดไม่ขึ้นให้ใช้ `npx playwright install --with-deps`
+
+## 4. คำสั่งทั้งหมด
+
+| คำสั่ง | ตัวอย่าง | ผลที่ได้ |
+| --- | --- | --- |
+| `plan` | `npx bot-tester plan --site saucedemo` | test plan, traceability matrix, คำถามถึงเจ้าของ requirement |
+| `design` | `npx bot-tester design --site saucedemo` | CSV เปิดใน Excel/Google Sheets ได้ |
+| `run` | `npx bot-tester run --site saucedemo --tag @e2e` | ผลเทสต์ พร้อม screenshot, video, trace ของตัวที่พัง |
+| `explore` | `npx bot-tester explore --site knowledge` | รายการ error, หน้าขาว, หน้าล้นจอมือถือ |
+| `report` | `npx bot-tester report --site saucedemo` | bug report + summary จากผล `run` และ `explore` ล่าสุด |
+| `all` | `npx bot-tester all --site saucedemo` | ทำทุกขั้นตามลำดับ |
+| `k6` | `npx bot-tester k6 --site knowledge` | โหลดเบา 2 ผู้ใช้ 30 วินาที (เฉพาะเว็บของตัวเอง) |
+
+ตัวเลือก:
+
+| ตัวเลือก | ความหมาย |
+| --- | --- |
+| `--tag <@tag>` | เลือกชุดเทสต์ ไม่ใส่ = `@regression` (ทุกชุด) |
+| `--project <ชื่อ>` | `chromium` `firefox` `webkit` `iphone-13` `pixel-7` ใส่ซ้ำได้ |
+| `--headed` | เปิดหน้าต่างเบราว์เซอร์ให้เห็น |
+| `--update-snapshots` | ใช้ภาพรอบนี้เป็น baseline ใหม่ของ `@visual` |
+| `--github-issues` | เปิด GitHub Issue ให้บั๊กใหม่ |
+
+ชุดเทสต์:
+
+| tag | ตรวจอะไร | รันบน |
+| --- | --- | --- |
+| `@smoke` | หน้าหลักโหลดได้ ล็อกอินได้ ฟีเจอร์หลักไม่พัง (ตัดที่ 2 นาที) | ทุกเบราว์เซอร์ |
+| `@e2e` | flow ผู้ใช้จริงแบบ data-driven | ทุกเบราว์เซอร์ |
+| `@a11y` | WCAG 2 A/AA ด้วย axe | ทุกเบราว์เซอร์ |
+| `@visual` | เทียบภาพกับรอบก่อน รอบแรกเก็บ baseline และขึ้นว่า "ข้าม" | ทุกเบราว์เซอร์ |
+| `@api` | status, JSON schema, ไม่มี token, ข้อมูลผิด, error | chromium |
+| `@links` | ลิงก์และรูปเสีย | chromium |
+| `@perf` | TTFB, load, LCP, INP, CLS ค่ากลาง 3 รอบ (เฉพาะเว็บของตัวเอง) | chromium |
+| `@security` | XSS, หน้าต้องล็อกอิน, header, cookie (เฉพาะเว็บของตัวเอง) | chromium |
+| `@regression` | ทุกชุดรวมกัน | |
+
+**exit code:** `0` = ไม่มีปัญหาใหม่, `1` = มีเทสต์พังหรือบั๊กที่ไม่ได้อยู่ใน `knownIssues`
+
+### เว็บที่มีให้แล้ว
+
+- `saucedemo`: เว็บฝึก ผู้ใช้ `problem_user` มีบั๊กจงใจ 4 ตัว จึงมีเทสต์พัง 4 เคสต่อเบราว์เซอร์เสมอ ตั้งเป็น `knownIssues` ไว้แล้ว
+- `knowledge`: [Diamante Knowledge Hub](https://natthapan22.github.io/knowledge/)
+
+## 5. เอาไปใช้กับโปรเจกต์ใหม่ที่ทำงาน
+
+> repo นี้เป็น public **ห้ามใส่ URL ภายใน ชื่อระบบ หรือ requirement ของบริษัท** ให้สร้างสำเนาเป็น private repo ก่อน
+
+1. **ขออนุญาต** จากเจ้าของระบบ และใช้ staging ที่ข้อมูลเป็นข้อมูลปลอม
+2. **สร้างโฟลเดอร์** `sites/myapp/`
+3. **สร้าง `sites/myapp/site.config.ts`**
+
+   ```ts
+   import { defineSite } from '../../src/config.ts';
+   import { LoginPage } from './pages/login.page.ts';
+
+   export default defineSite({
+     key: 'APP',                                // ใช้ใน ID เช่น TC-APP-01-01
+     baseURL: 'https://staging.example.com/',
+     allowlist: ['staging.example.com'],        // บอทแตะได้เฉพาะ hostname ในนี้
+     owned: false,                              // true เมื่อได้รับอนุญาตให้รัน @perf @security และ k6
+     users: { staff: { usernameEnv: 'APP_USER', passwordEnv: 'APP_PASSWORD' } },
+     login: async (page, creds) => {
+       const login = new LoginPage(page);
+       await login.open();
+       await login.login(creds);
+       await page.getByRole('heading', { name: 'Dashboard' }).waitFor(); // ต้องรอจนล็อกอินเสร็จจริง
+     },
+     pages: [
+       { key: 'login', path: 'login', ready: p => p.getByRole('button', { name: 'Login' }), smoke: true, a11y: true },
+       { key: 'dashboard', path: 'dashboard', user: 'staff', ready: p => p.getByRole('heading', { name: 'Dashboard' }), smoke: true, visual: true },
+     ],
+     api: [
+       { key: 'orders', title: 'รายการสั่งซื้อ', path: 'api/orders', status: 200, tokenEnv: 'APP_TOKEN' },
+     ],
+   });
+   ```
+
+   ตัวเลือกทั้งหมดพร้อมคำอธิบายอยู่ใน `SiteInput` ที่ [`src/config.ts`](src/config.ts) ดูตัวอย่างเต็มที่ [`sites/knowledge/site.config.ts`](sites/knowledge/site.config.ts)
+4. **เพิ่มค่าใน `.env`** ตามชื่อที่ใช้ใน config (`APP_USER`, `APP_PASSWORD`, `APP_TOKEN`)
+5. **เขียน `sites/myapp/requirements.md`** ตามรูปแบบใน [`sites/README.md`](sites/README.md)
+6. **วางแผนก่อน:** `npx bot-tester plan --site myapp` แล้วเอาคำถามในหัวข้อ 7 ของ test plan ไปถามเจ้าของ requirement
+7. **ออกแบบเคส:** `npx bot-tester design --site myapp` จะได้ ID ไว้ใช้ในเทสต์
+8. **รัน smoke:** `npx bot-tester run --site myapp --tag @smoke` ชุดกลางใช้ได้ทันทีโดยยังไม่ต้องเขียนเทสต์
+9. **เขียน `@e2e`** ใน `tests/myapp/` ตามหัวข้อถัดไป
+10. ค่อยเปิด `explore` เมื่อแน่ใจว่าเป็น staging ที่ข้อมูลเสียได้
+
+## 6. วิธีเขียนเทสต์ใหม่
+
+**1) Page Object** `sites/myapp/pages/login.page.ts` เก็บวิธีหา element ไว้ที่เดียว หน้าเว็บเปลี่ยนก็แก้ที่นี่ที่เดียว
+
+```ts
+import type { Page } from '@playwright/test';
+import type { Credentials } from '../../../src/config.ts';
+
+export class LoginPage {
+  constructor(private page: Page) {}
+  get username() { return this.page.getByRole('textbox', { name: 'Username' }); }
+  get password() { return this.page.getByRole('textbox', { name: 'Password' }); }
+  get submit() { return this.page.getByRole('button', { name: 'Login' }); }
+  get error() { return this.page.getByRole('alert'); }
+
+  open() { return this.page.goto('login'); }
+  async login(c: Credentials) {
+    await this.username.fill(c.username);
+    await this.password.fill(c.password);
+    await this.submit.click();
+  }
+}
+```
+
+ใช้ `get` ไม่ใช้ `readonly x = this.page...` เพราะ field จะทำงานก่อนที่ `page` ถูกกำหนดค่า
+
+**2) เทสต์** `tests/myapp/login.spec.ts` ขึ้นต้นชื่อด้วย ID จาก `test-cases.csv` เพื่อผูกกับ requirement
+
+```ts
+import { LoginPage } from '../../sites/myapp/pages/login.page.ts';
+import { credentials } from '../../src/config.ts';
+import { expect, test } from '../../src/fixtures.ts'; // ต้องใช้ตัวนี้ มี allowlist และการหน่วงเวลา
+
+const cases = [
+  { id: 'TC-APP-01-02', name: 'รหัสผ่านผิด', change: { password: 'wrong' }, error: 'Invalid credentials' },
+  { id: 'TC-APP-01-03', name: 'ชื่อผู้ใช้ว่าง', change: { username: '' }, error: 'Username is required' },
+];
+for (const c of cases) {
+  test(`${c.id} ล็อกอินไม่ได้: ${c.name}`, { tag: '@e2e' }, async ({ page, site }) => {
+    const login = new LoginPage(page);
+    await login.open();
+    await test.step(`กรอกแบบ${c.name} แล้วกด Login`, () =>
+      login.login({ ...credentials(site, 'staff'), ...c.change }));
+    await expect(login.error).toContainText(c.error);
+  });
+}
+```
+
+- ข้อความใน `test.step` กลายเป็น "ขั้นตอนทำซ้ำ" ใน bug report เขียนให้คนอ่านรู้เรื่อง
+- data-driven ใช้ `for` วนสร้างเทสต์ เป็นวิธีมาตรฐานของ Playwright แทน `test.each`
+- ข้อมูลปลอม: `fakeBuyer(id)` และ `fakeField(ชื่อช่อง, id)` ใน `src/data.ts` ID เดิมได้ข้อมูลเดิมเสมอ ห้ามใช้ข้อมูลคนจริง
+- ต้องล็อกอินก่อน: ใช้ fixture `loginAs('staff')`
+
+**3) เช็กว่าผูกครบ:** รัน `plan` อีกครั้ง ถ้าอ้าง ID ที่ไม่มีจริงจะมีคำเตือน
+
+**เจอบั๊กที่ยังไม่แก้เร็วๆ นี้:** ใส่ `knownIssues: { 'TC-APP-01-02': 'เหตุผลหรือเลข ticket' }` ใน config ยังขึ้นรายงานเหมือนเดิม แต่ไม่ทำให้ CI แดง ใช้ ID แบบ `BUG-...` จาก `explore` ได้ด้วย
+
+## 7. ตัวแปรใน `.env`
+
+| ตัวแปร | คืออะไร | จำเป็นไหม |
+| --- | --- | --- |
+| `SAUCE_PASSWORD` | รหัสผ่านผู้ใช้ทดสอบของ Sauce Demo | เฉพาะ `--site saucedemo` |
+| `DISCORD_WEBHOOK_URL` | ที่ส่งสรุปเข้า Discord | ไม่ |
+| `TELEGRAM_BOT_TOKEN` | token จาก @BotFather | ไม่ (ต้องคู่กับ `TELEGRAM_CHAT_ID`) |
+| `TELEGRAM_CHAT_ID` | ห้องที่จะส่งสรุป | ไม่ |
+| `GITHUB_ISSUES` | `true` = เปิด issue ทุกครั้งที่ `report` | ไม่ (ค่าเริ่มต้น `false`) |
+| `GITHUB_TOKEN` | fine-grained token สิทธิ์ Issues: write เฉพาะ repo ปลายทาง | เมื่อส่ง issue |
+| `GITHUB_REPOSITORY` | repo ปลายทาง เช่น `owner/name` | เมื่อส่ง issue |
+
+ชื่อตัวแปรของเว็บใหม่ตั้งเองได้ ถ้าเป็นความลับให้มีคำว่า `PASSWORD`, `TOKEN`, `SECRET`, `WEBHOOK` หรือ `API_KEY` บอทจะปิดค่าเป็น `***` ใน bug report และ summary ให้
+
+## 8. ดูผลที่ไหน
+
+| อยากดู | เปิด |
+| --- | --- |
+| ภาพรวม % ผ่าน เทียบรอบก่อน flaky ความครอบคลุม | `reports/<เว็บ>/summary.html` |
+| ผลทุกเทสต์ | `npx playwright show-report playwright-report/<เว็บ>` |
+| bug report | `reports/bugs/BUG-*.md` |
+| ย้อนดูทีละคลิกว่าพังตอนไหน | `npx playwright show-trace reports/bugs/<ID>/<ไฟล์>-trace.zip` |
+| แผน เคส และ traceability | `docs/<เว็บ>/` |
+
+- **รอบก่อน** หมายถึงรอบล่าสุดที่รันชุดและเบราว์เซอร์เดียวกัน
+- **flaky** คือพังแล้วผ่านเมื่อรันซ้ำ
+- ID ของบั๊กเดิมคงที่ทุกรอบ ใช้กันเปิด issue ซ้ำ รวมถึง issue ที่ปิดไปแล้ว
+
+## 9. ตั้ง CI และ webhook
+
+[`.github/workflows/qa.yml`](.github/workflows/qa.yml) ทำงานเมื่อ:
+
+| เมื่อไร | ทำอะไร |
+| --- | --- |
+| ทุก push | เช็กความลับ, เทสต์ตัวบอท, `@smoke` ทุกเว็บบน chromium |
+| ทุกวันประมาณ 06:00 น. เวลาไทย | `all` ทุกเว็บ ทุกเบราว์เซอร์ |
+| กดเอง | Actions > QA > Run workflow เลือกเว็บ คำสั่ง และชุดได้ |
+
+1. **Settings > Secrets and variables > Actions > New repository secret** เพิ่ม `SAUCE_PASSWORD` และตัวที่ต้องใช้แจ้งเตือน
+2. เว็บใหม่ที่ใช้ตัวแปรอื่น เพิ่มบรรทัดใน `env:` ของ job `qa` ด้วย
+3. **Discord:** Server Settings > Integrations > Webhooks > New Webhook > Copy URL
+4. **Telegram:** คุยกับ @BotFather พิมพ์ `/newbot` เอา token แล้วส่งข้อความหาบอท เปิด `https://api.telegram.org/bot<TOKEN>/getUpdates` ดู `chat.id`
+
+ผลอยู่ในแท็บ Summary ของแต่ละรอบ และ artifact `qa-<เว็บ>` (เก็บ 14 วัน) แจ้งเตือนส่งเฉพาะรอบเช้าและรอบที่กดเอง
+
+> repo public: คนที่ล็อกอิน GitHub โหลด artifact ได้ และ **trace เก็บทุกอย่างที่พิมพ์ในหน้าเว็บ รวมถึงรหัสผ่าน** การปิดค่า `***` ไม่ครอบคลุมไฟล์ trace และวิดีโอ เว็บที่ทำงานต้องใช้ private repo
+
+GitHub หยุดรอบเช้าเองถ้า repo public ไม่มีความเคลื่อนไหว 60 วัน เปิดใหม่ได้ในแท็บ Actions
+
+## 10. ปัญหาที่เจอบ่อย
+
+| อาการ | สาเหตุและวิธีแก้ |
+| --- | --- |
+| หา element ไม่เจอ | เปิด trace ดูหน้าจอตอนพัง แล้วใช้ `npx playwright codegen <url>` หา locator ใหม่ เลือก `getByRole` ก่อน แก้ใน Page Object |
+| `strict mode violation` | locator เจอหลายตัว ระบุ `name` ให้ชัดขึ้น หรือ `.filter({ hasText })` |
+| flaky | มักอ่านค่าก่อนหน้าโหลดเสร็จ ใช้ `await expect(locator)...` ที่รอเองแทน `allInnerTexts()` ทันที และอย่าใช้ `waitForTimeout` แก้ปัญหา |
+| timeout | เว็บช้าหรือ `ready` ใน config ไม่ตรงกับหน้าจริง ลอง `--headed --project chromium` |
+| CI พังแต่เครื่องผ่าน | ดู artifact ก่อน มักเป็น secret ที่ยังไม่ตั้ง, เครือข่ายช้ากว่า, เวลา UTC หรือฟอนต์ต่างกัน |
+| `@visual` พังหลังแก้ดีไซน์ | ถ้าตั้งใจเปลี่ยน รันซ้ำด้วย `--update-snapshots` ส่วนที่เปลี่ยนทุกวันให้ใส่ใน `mask` |
+| `@visual` ขึ้นว่าข้าม | รอบแรกของเครื่องนั้น ยังไม่มีภาพให้เทียบ รันอีกครั้ง |
+| `เว็บตอบ 429` | บอทเรียกถี่เกินที่เว็บรับ ไม่ใช่บั๊กของเว็บ รอสักพัก แล้วตั้ง `reuseResponses` ใน config ให้ไฟล์ static ที่โหลดซ้ำทุกหน้า (ดูตัวอย่างใน `knowledge`) |
+| `หยุด: ... ไม่อยู่ใน allowlist` | hostname ของ `baseURL` ต้องอยู่ใน `allowlist` แบบตรงตัว (`www.` นับเป็นคนละตัว) |
+| `ยังไม่ได้ตั้งค่าใน .env` | คัดลอก `.env.example` แล้วกรอกตัวที่ขึ้นในข้อความ |
+| `Executable doesn't exist` | รัน `npx playwright install` ใหม่หลังอัปเดต Playwright |
+| commit ไม่ได้ "พบความลับ" | มีค่าจาก `.env` หรือ token ในไฟล์ เอาออกก่อน ห้ามข้ามด้วย `--no-verify` |
+
+## 11. ข้อควรระวัง
+
+- **ใช้กับเว็บที่ได้รับอนุญาตเท่านั้น** อย่าเพิ่ม hostname ของคนอื่นลง `allowlist`
+- **ห้ามรัน `@perf` `@security` หรือ `k6` กับเว็บคนอื่น** บอทปิดไว้จนกว่าจะตั้ง `owned: true` ซึ่งเท่ากับคุณยืนยันว่ามีสิทธิ์
+- **ห้ามรัน `explore` บน production ที่มีข้อมูลจริง** มันกดปุ่มและส่งฟอร์มจริง บอทข้ามปุ่มที่มีคำว่า ลบ, delete, ชำระเงิน, pay, ยืนยันคำสั่งซื้อ และคำใกล้เคียง แต่รู้จากคำเท่านั้น ปุ่มไอคอนที่ไม่มีชื่อหรือชื่อกำกวมอาจหลุดได้ เพิ่มคำใน `explore.forbidden`
+- `@e2e` ส่งฟอร์มจริงเช่นกัน ใช้กับ staging
+- `@security` เป็นการตรวจพื้นฐาน ผ่านแล้วไม่ได้แปลว่าปลอดภัย ไม่แทนการทำ penetration test
+- บอทหน่วงอย่างน้อย 1 วินาทีต่อการเปิดหน้าหนึ่งครั้ง นับรวมทุก worker ในเครื่องเดียวกัน (ไม่รวมคลิกภายในหน้า และ k6)
+- bug report, screenshot และ trace อาจมีข้อมูลของระบบ เช็กก่อนส่งต่อหรือเปิดเป็น issue ใน repo public
+
+## 12. โครงสร้างโฟลเดอร์
+
+```text
+bin/bot-tester.mjs        ตัวเรียก CLI
+src/                      โค้ดหลักของบอท
+  cli.ts                  คำสั่งและตัวเลือก
+  config.ts               รูปแบบ site.config.ts, allowlist, อ่าน .env
+  fixtures.ts             test/expect ที่มี allowlist, หน่วงเวลา, loginAs
+  suites.ts               ชุดเทสต์กลางที่สร้างจาก config
+  plan.ts design.ts       วางแผน ออกแบบเคส traceability
+  run.ts explore.ts       รันเทสต์ สำรวจ
+  report.ts bugs.ts summary.ts   รายงาน
+  notify.ts issues.ts     Discord, Telegram, GitHub Issue
+  throttle.ts polite.ts   หน่วงเวลา ใช้ไฟล์ซ้ำ หยุดเมื่อเจอ 429
+  forbidden.ts            คำของปุ่มและลิงก์ที่ห้ามแตะ
+sites/<เว็บ>/             config, requirements.md, pages/ (Page Object)
+tests/common/             ชุดกลาง ใช้ได้ทุกเว็บ
+tests/<เว็บ>/             เทสต์เฉพาะเว็บ
+docs/<เว็บ>/              test plan และ test case ที่บอทสร้าง
+perf/light.k6.js          สคริปต์โหลดเบา
+selftest/                 เทสต์ของตัวบอท กับเว็บจำลองที่ฝังบั๊กไว้ (npm test)
+scripts/check-secrets.mjs เช็กความลับก่อน commit
+reports/ playwright-report/ test-results/ snapshots/   ผลรัน ไม่ขึ้น git
+```
+
+แก้โค้ดของบอทแล้วรัน `npm test` ทุกครั้ง
+
+ประวัติการเปลี่ยนแปลง: [CHANGELOG.md](CHANGELOG.md) · สัญญาอนุญาต: [MIT](LICENSE)

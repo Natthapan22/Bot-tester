@@ -27,3 +27,13 @@
 - `@security` XSS ผ่านช่องกรอกและ URL, หน้าต้องล็อกอิน, security header, cookie flags
 - `@links` ไล่ลิงก์และรูปทั้งในและนอกเว็บ
 - `@perf` `@security` และ k6 รันได้เฉพาะเว็บที่ตั้ง `owned: true`
+
+### เฟส 5: สำรวจ สรุปผล แจ้งเตือน และ CI
+- `explore` เดินเว็บเอง จับ script/console error, 4xx/5xx, หน้าขาว, ล้นจอมือถือ และไม่กดปุ่มต้องห้าม
+- `report` เพิ่มสรุป HTML: % ผ่าน เทียบรอบก่อน flaky ความครอบคลุม requirement
+- แจ้งเตือน Discord/Telegram และเปิด GitHub Issue แบบไม่ซ้ำ (ปิดไว้เป็นค่าเริ่มต้น)
+- `all` ทำทุกขั้นตามลำดับ
+- GitHub Actions: `@smoke` ทุก push, `all` ทุกเช้า, กดรันเองได้
+- `@links` ไม่เปิดลิงก์ลบหรือจ่ายเงิน
+- `reuseResponses` ไม่โหลดไฟล์ static ซ้ำทุกเทสต์ และหยุดทันทีเมื่อเว็บตอบ 429
+- README ฉบับเต็มภาษาไทย

@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { isAllowed, loadSite, siteUrl } from '../../src/config.ts';
+import { isForbidden } from '../../src/forbidden.ts';
 import { expect, test } from '../../src/fixtures.ts';
 import { suiteCases } from '../../src/suites.ts';
 import { throttle } from '../../src/throttle.ts';
 
 const collect = (page: Page) => page.evaluate(() => ({
-  links: [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].map(a => a.href),
+  links: [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].map(a => ({ href: a.href, text: `${a.innerText} ${a.getAttribute('aria-label') ?? ''} ${a.title} ${a.id}`.slice(0, 200) })),
   images: [...document.images].filter(i => i.complete && !i.naturalWidth && (i.currentSrc || i.src) && i.loading !== 'lazy').map(i => i.currentSrc || i.src),
 }));
 
@@ -18,14 +19,17 @@ for (const c of suiteCases(await loadSite(), 'links')) {
     const broken: string[] = [];
     const unsure: string[] = [];
     const visited = new Set<string>();
+    const untouched = new Set<string>();
 
     const visit = async (where: string) => {
       await page.waitForLoadState('load');
       await page.waitForTimeout(300); // SPA วาดหน้าใหม่หลัง hash เปลี่ยน
       const { links, images } = await collect(page);
       for (const src of images) if (!skip.some(r => r.test(src))) broken.push(`รูปเสีย ${src} (หน้า ${where})`);
-      for (const raw of links) {
-        const l = raw.replace(/#$/, '');
+      for (const { href, text } of links) {
+        const l = href.replace(/#$/, '');
+        // ลิงก์ลบ/จ่ายเงินที่ทำงานด้วย GET แค่เปิดก็มีผลแล้ว
+        if (/^https?:/.test(l) && isAllowed(site, l) && isForbidden(`${text} ${l.split('#')[0]}`)) { untouched.add(l); continue; }
         if (/^https?:/.test(l) && !skip.some(r => r.test(l)) && !found.has(l)) found.set(l, where);
       }
     };
@@ -64,9 +68,9 @@ for (const c of suiteCases(await loadSite(), 'links')) {
         (inside || /ENOTFOUND/.test(reason) ? broken : unsure).push(`${reason} ${url} (หน้า ${from})`);
       }
     }
-    const summary = `เปิด ${visited.size} หน้า เช็ก ${checked}/${targets.size} URL ไม่แน่ใจ ${unsure.length}`;
+    const summary = `เปิด ${visited.size} หน้า เช็ก ${checked}/${targets.size} URL ไม่แน่ใจ ${unsure.length} ไม่แตะลิงก์ต้องห้าม ${untouched.size}`;
     info.annotations.push({ type: 'links', description: summary });
-    await info.attach('links.json', { body: JSON.stringify({ summary, broken, unsure, visited: [...visited] }, null, 2), contentType: 'application/json' });
+    await info.attach('links.json', { body: JSON.stringify({ summary, broken, unsure, untouched: [...untouched], visited: [...visited] }, null, 2), contentType: 'application/json' });
     expect(broken.join('\n'), 'ลิงก์และรูปที่เสีย').toBe('');
   });
 }

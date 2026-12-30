@@ -65,6 +65,8 @@ export interface SiteInput {
   login?: (page: Page, creds: Credentials) => Promise<void>;
   pages: PageDef[];
   api?: ApiDef[];
+  /** ไฟล์ static ที่โหลดซ้ำทุกหน้า โหลดจริงครั้งเดียวแล้วใช้ซ้ำข้ามเทสต์ 15 นาที (ยกเว้น @perf) */
+  reuseResponses?: RegExp;
   /** เกณฑ์ performance (มิลลิวินาที ยกเว้น cls) */
   perf?: { ttfbMs: number; loadMs: number; lcpMs: number; inpMs: number; cls: number };
   security?: {

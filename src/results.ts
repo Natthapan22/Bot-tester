@@ -18,7 +18,7 @@ export interface TestResult {
   durationMs: number;
   error?: string;
   steps: string[];
-  skipReason?: string;
+  notes: { type: string; text: string }[];
   attachments: { name: string; path: string }[];
 }
 export interface RunResult { tag: string; startedAt: string; durationMs: number; tests: TestResult[]; errors: string[] }
@@ -51,7 +51,7 @@ export function readResults(site: Site): RunResult | null {
         durationMs: t.results.reduce((n, x) => n + x.duration, 0),
         error: r?.errors.length ? r.errors.map(e => plain(e.message ?? '')).join('\n\n') : undefined,
         steps: flattenSteps(r?.steps),
-        skipReason: t.annotations.find(a => a.type === 'skip')?.description,
+        notes: t.annotations.map(a => ({ type: a.type, text: a.description ?? '' })),
         attachments: (r?.attachments ?? []).flatMap(a => (a.path ? [{ name: a.name, path: a.path }] : [])),
       };
     })),

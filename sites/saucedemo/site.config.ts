@@ -36,6 +36,12 @@ export default defineSite({
   // SPA บน GitHub Pages: เปิด *.html ตรงๆ เซิร์ฟเวอร์ตอบ 404 แล้วหน้าเว็บจัดการต่อเอง จึงไม่ใช่ลิงก์เสีย
   links: { maxPages: 5, external: false, ignore: ['saucedemo\\.com/.+\\.html$'] },
 
+  explore: {
+    user: 'standard', maxDepth: 3, maxPages: 12, maxActions: 15,
+    forbidden: ['logout', 'reset app'], // กดแล้วเซสชันหลุดหรือข้อมูลหาย เดินต่อไม่ได้
+    ignore: ['404 GET https://www\\.saucedemo\\.com/.+\\.html', 'backtrace\\.io', 'Permissions policy violation'],
+  },
+
   knownIssues: {
     'TC-SD-05-01': 'บั๊กจงใจของ problem_user: ทุกชิ้นใช้รูปเดียวกัน',
     'TC-SD-05-02': 'บั๊กจงใจของ problem_user: เพิ่มสินค้าบางชิ้นไม่ได้',

@@ -1,5 +1,6 @@
 import { test as base, type Page } from '@playwright/test';
 import { assertAllowed, credentials, loadSite, siteUrl, type PageDef, type Site } from './config.ts';
+import { reuseResponses, watchRateLimit } from './polite.ts';
 import { throttle } from './throttle.ts';
 
 /** ทำให้ page.goto รับ path ของเว็บ เช็ก allowlist และหน่วงก่อนเปิดทุกครั้ง */
@@ -29,7 +30,12 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   site: async ({}, use) => use(await loadSite()),
-  page: async ({ page, site }, use) => use(guardPage(page, site)),
+  page: async ({ page, context, site }, use, info) => {
+    if (!info.tags.includes('@perf')) await reuseResponses(context, site); // @perf ต้องวัดการโหลดจริง
+    const limit = watchRateLimit(page, site);
+    await use(guardPage(page, site));
+    if (limit.hit) throw limit.hit;
+  },
   loginAs: async ({ page, site }, use) => use(user =>
     base.step(`ล็อกอินด้วยผู้ใช้ "${user}"`, () => login(page, site, user))),
   open: async ({ page, loginAs }, use) => use(async def => {

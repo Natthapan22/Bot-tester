@@ -6,6 +6,7 @@ export const TOKEN = 'selftest-token-123';
 export const PASSWORD = 'selftest-password-123';
 /** ทุก request ที่เข้ามา ใช้เช็กว่าปุ่มอันตรายไม่เคยถูกกด */
 export const hits: string[] = [];
+export const served = { data: 0 };
 /** เปลี่ยนสีเพื่อจำลองหน้าตาเพี้ยน */
 export const look = { color: 'white' };
 
@@ -15,7 +16,7 @@ const page = (title: string, body: string) => `<!doctype html><html lang="th"><h
 const loginForm = `<form method="post" action="/login"><label>ชื่อผู้ใช้ <input name="user"></label><label>รหัสผ่าน <input name="pass" type="password"></label><button>เข้าสู่ระบบ</button></form>`;
 
 const PAGES: Record<string, () => string> = {
-  '/': () => page('หน้าแรก', `<a href="/search">ค้นหา</a> <a href="/safe-search">ค้นหาแบบปลอดภัย</a> <a href="/buttons">ปุ่ม</a> <a href="/wide">กว้าง</a> <a href="/blank">ขาว</a> <a href="/dead-link">ลิงก์เสีย</a> <a href="https://example.com/">เว็บนอก</a><img src="/dead.png" alt="รูปเสีย">`),
+  '/': () => page('หน้าแรก', `<a href="/search">ค้นหา</a> <a href="/safe-search">ค้นหาแบบปลอดภัย</a> <a href="/buttons">ปุ่ม</a> <a href="/wide">กว้าง</a> <a href="/blank">ขาว</a> <a href="/dead-link">ลิงก์เสีย</a> <a href="https://example.com/">เว็บนอก</a><img src="/dead.png" alt="รูปเสีย"><script>fetch('/data.json')</script>`),
   '/login': () => page('เข้าสู่ระบบ', loginForm),
   // บั๊ก: ไม่ตรวจการล็อกอิน
   '/admin': () => page('ผู้ดูแล', 'ข้อมูลลับ'),
@@ -62,6 +63,8 @@ export const server = createServer(async (req, res) => {
     return html(page('ค้นหา', `<form><label>คำค้น <input name="q" type="search"></label></form><p>ผลของ ${shown}</p>`));
   }
   if (url.pathname === '/slow') { await new Promise(r => setTimeout(r, 900)); return html(page('ช้า', 'มาแล้ว')); }
+  if (url.pathname === '/data.json') return send(200, { n: ++served.data });
+  if (url.pathname === '/limited') return send(429, 'slow down', 'text/plain');
   if (PAGES[url.pathname]) return html(PAGES[url.pathname]());
   return send(404, 'not found', 'text/plain');
 });

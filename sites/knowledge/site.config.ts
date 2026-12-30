@@ -8,6 +8,7 @@ export default defineSite({
   baseURL: 'https://natthapan22.github.io/knowledge/',
   allowlist: ['natthapan22.github.io'],
   owned: true,
+  reuseResponses: /\/data\/lessons\//, // หน้าเดียวโหลดราว 200 ไฟล์ ยิงทุกเทสต์แล้ว GitHub Pages ตอบ 429
 
   pages: [
     { key: 'home', path: '', ready: p => new HubPage(p).cards.first(), smoke: true, a11y: true, perf: true },
@@ -36,6 +37,8 @@ export default defineSite({
   },
 
   links: { maxPages: 25, external: true, maxExternal: 40 },
+
+  explore: { maxDepth: 2, maxPages: 15, maxActions: 12 },
 
   knownIssues: {
     'TC-KH-SECURITY-HEADER-X-CONTENT-TYPE-OPTIONS': 'GitHub Pages ตั้ง response header เองไม่ได้',

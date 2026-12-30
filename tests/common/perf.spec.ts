@@ -8,7 +8,7 @@ const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.len
 
 // การอัดวิดีโอและ trace ทำให้ตัวเลขเพี้ยน
 test.use({ video: 'off', trace: 'off' });
-test.describe.configure({ mode: 'default', timeout: 90_000 });
+test.describe.configure({ mode: 'default', retries: 0, timeout: 90_000 });
 
 for (const c of suiteCases(site, 'perf')) {
   test(`${c.id} ${c.title}`, { tag: '@perf' }, async ({ open, page, site }, info) => {

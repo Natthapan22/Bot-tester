@@ -12,6 +12,7 @@ export default defineSite({
   baseURL: `http://127.0.0.1:${PORT}/`,
   allowlist: ['127.0.0.1'],
   owned: true,
+  reuseResponses: /\/data\.json$/,
   users: { tester: { username: 'tester', passwordEnv: 'FIXTURE_PASSWORD' } },
   async login(page, c) {
     await page.goto('login');
@@ -25,6 +26,7 @@ export default defineSite({
     { key: 'private', path: 'private', user: 'tester', ready: p => p.getByText('ยินดีต้อนรับ'), smoke: true },
     { key: 'no-label', path: 'no-label', ready: h1, a11y: true },
     { key: 'slow', path: 'slow', ready: h1, perf: true },
+    ...(process.env.FIXTURE_LIMITED ? [{ key: 'limited', path: 'limited', ready: (p: Page) => p.getByText('slow down'), smoke: true }] : []),
   ],
   api: [
     { key: 'items', title: 'รายการ', path: 'api/items', status: 200, schema: items, tokenEnv: 'FIXTURE_TOKEN', invalid: [{ key: 'page', title: 'หน้าติดลบ', path: 'api/items?page=-1', status: 422 }] },
@@ -40,4 +42,5 @@ export default defineSite({
     headers: ['x-content-type-options', 'content-security-policy'],
   },
   links: { maxPages: 8, external: false },
+  explore: { maxDepth: 2, maxPages: 12, maxActions: 20 },
 });

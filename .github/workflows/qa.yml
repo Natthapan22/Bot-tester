@@ -1,0 +1,115 @@
+name: QA
+
+on:
+  push:
+  schedule:
+    - cron: '0 23 * * *' # 06:00 น. เวลาไทย
+  workflow_dispatch:
+    inputs:
+      site:
+        description: ชื่อโฟลเดอร์ใน sites/ (เว้นว่าง = ทุกเว็บ)
+        type: string
+      command:
+        description: คำสั่ง
+        type: choice
+        options: [all, run, explore]
+        default: all
+      tag:
+        description: ชุดเทสต์ (ใช้กับ run และ all)
+        type: choice
+        options: ['@regression', '@smoke', '@e2e', '@api', '@visual', '@a11y', '@perf', '@security', '@links']
+        default: '@regression'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  sites:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        env:
+          SITE: ${{ inputs.site }}
+        run: |
+          if [ -n "$SITE" ]; then list=$(jq -cn --arg s "$SITE" '[$s]')
+          else list=$(printf '%s\n' sites/*/site.config.ts | cut -d/ -f2 | jq -Rnc '[inputs]'); fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-secrets.mjs --history
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  qa:
+    needs: sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(needs.sites.outputs.list) }}
+    env:
+      SITE: ${{ matrix.site }}
+      COMMAND: ${{ github.event_name == 'push' && 'run' || inputs.command || 'all' }}
+      TAG: ${{ github.event_name == 'push' && '@smoke' || inputs.tag || '@regression' }}
+      SAUCE_PASSWORD: ${{ secrets.SAUCE_PASSWORD }}
+      DISCORD_WEBHOOK_URL: ${{ github.event_name != 'push' && secrets.DISCORD_WEBHOOK_URL || '' }}
+      TELEGRAM_BOT_TOKEN: ${{ github.event_name != 'push' && secrets.TELEGRAM_BOT_TOKEN || '' }}
+      TELEGRAM_CHAT_ID: ${{ github.event_name != 'push' && secrets.TELEGRAM_CHAT_ID || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ github.event_name == 'push' && 'chromium' || '' }}
+
+      # baseline ของ @visual และประวัติผล ใช้เทียบกับรอบก่อน
+      - uses: actions/cache@v6
+        if: github.event_name != 'push'
+        with:
+          path: |
+            snapshots
+            reports/${{ matrix.site }}/history.json
+          key: qa-${{ matrix.site }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: qa-${{ matrix.site }}-
+
+      - name: Run bot
+        run: |
+          args=(--site "$SITE" --tag "$TAG")
+          if [ "$GITHUB_EVENT_NAME" = push ]; then args+=(--project chromium); fi
+          npx bot-tester "$COMMAND" "${args[@]}"
+
+      - name: Report
+        if: ${{ !cancelled() && env.COMMAND == 'run' }}
+        run: npx bot-tester report --site "$SITE"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: qa-${{ matrix.site }}
+          path: |
+            reports
+            playwright-report
+            docs/${{ matrix.site }}
+          retention-days: 14

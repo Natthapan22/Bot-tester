@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PASSWORD, PORT, TOKEN, look, server } from './server.ts';
+import { isForbidden } from '../src/forbidden.ts';
+import { PASSWORD, PORT, TOKEN, hits, look, served, server } from './server.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const env = { ...process.env, BOT_SITES_DIR: 'selftest/sites', FIXTURE_TOKEN: TOKEN, FIXTURE_PASSWORD: PASSWORD };
-const bot = (...args: string[]) => new Promise<{ code: number; out: string }>(done =>
-  execFile(process.execPath, ['bin/bot-tester.mjs', ...args, '--site', 'fixture'], { cwd: root, env, maxBuffer: 1 << 26 },
+const env = { ...process.env, BOT_SITES_DIR: 'selftest/sites', FIXTURE_TOKEN: TOKEN, FIXTURE_PASSWORD: PASSWORD,
+  // ปิดของจริงใน .env ไม่ให้เทสต์ส่งออกไปข้างนอก
+  DISCORD_WEBHOOK_URL: '', TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', GITHUB_ISSUES: 'false', GITHUB_TOKEN: '', GITHUB_REPOSITORY: '', GITHUB_STEP_SUMMARY: '' };
+function bot(this: { env?: Record<string, string> } | void, ...args: string[]) {
+  const extra = (this as { env?: Record<string, string> } | undefined)?.env;
+  return new Promise<{ code: number; out: string }>(done => execFile(process.execPath, ['bin/bot-tester.mjs', ...args, '--site', 'fixture'], { cwd: root, env: { ...env, ...extra }, maxBuffer: 1 << 26 },
     (e, stdout, stderr) => done({ code: e ? Number(e.code) : 0, out: stdout + stderr })));
+}
 
 /** รันชุดเดียวบน chromium แล้วคืนสถานะของแต่ละ test case */
 async function run(tag: string) {
@@ -21,6 +29,7 @@ async function run(tag: string) {
 }
 const OK = 'expected', BAD = 'unexpected';
 
+before(() => rmSync(join(tmpdir(), 'bot-tester-cache'), { recursive: true, force: true }));
 before(() => new Promise<void>(r => server.listen(PORT, '127.0.0.1', r)));
 after(() => { server.close(); server.closeAllConnections(); });
 
@@ -32,8 +41,12 @@ test('@a11y จับ input ไม่มี label', async () => {
   assert.deepEqual(await run('@a11y'), { 'A11Y-HOME': OK, 'A11Y-NO-LABEL': BAD });
 });
 
+let perfLoads = 0; // @perf ต้องโหลดจริงทุกครั้ง
 test('@perf จับหน้าที่ช้า', async () => {
+  const before = served.data;
   assert.deepEqual(await run('@perf'), { 'PERF-HOME': OK, 'PERF-SLOW': BAD });
+  perfLoads = served.data - before;
+  assert.ok(perfLoads >= 3, 'ต้องไม่ใช้ไฟล์ที่เก็บไว้');
 });
 
 test('@security จับ XSS, หน้าไม่ล็อก, header ขาด, cookie ไม่ปลอดภัย', async () => {
@@ -60,16 +73,76 @@ test('@visual รอบแรกเก็บ baseline รอบสองผ่�
   try { assert.deepEqual(await run('@visual'), { 'VISUAL-HOME': BAD }); } finally { look.color = 'white'; }
 });
 
+test('ไฟล์ใน reuseResponses โหลดจริงครั้งเดียวข้ามทุกเทสต์', () => {
+  assert.equal(served.data - perfLoads, 1);
+});
+
 test('@api จับ API ที่ไม่ตรวจ token และโครงสร้างผิด', async () => {
   assert.deepEqual(await run('@api'), { 'API-ITEMS': OK, 'API-ITEMS-NO-TOKEN': OK, 'API-ITEMS-PAGE': OK, 'API-LEAKY': BAD, 'API-LEAKY-NO-TOKEN': BAD });
+});
+
+test('คำต้องห้าม', () => {
+  for (const t of ['ลบบัญชี', 'Delete', 'btnDeleteAll', 'delete-item', 'user_delete', 'ชำระเงิน', 'Pay now', 'PayButton', 'ยืนยันคำสั่งซื้อ', 'Place order']) assert.ok(isForbidden(t), t);
+  for (const t of ['กลับหน้าแรก', 'ค้นหา', 'Display', 'display-name', 'Continue', 'สลับลำดับ', 'Copy']) assert.ok(!isForbidden(t), t);
+});
+
+test('explore จับ error ได้ครบชนิดและไม่แตะปุ่มอันตราย', async () => {
+  const { code, out } = await bot('explore');
+  assert.equal(code, 1, out);
+  const r = JSON.parse(readFileSync(`${root}/reports/fixture/explore.json`, 'utf8'));
+  assert.deepEqual(r.failed, [], out);
+  const kinds = new Set(r.problems.map((p: any) => p.kind));
+  for (const k of ['หน้าขาว', 'script error', 'request 5xx', 'request 4xx', 'ล้นจอมือถือ']) assert.ok(kinds.has(k), `ไม่พบ ${k}\n${out}`);
+  assert.ok(r.problems.some((p: any) => /อายุติดลบ/.test(p.message)), 'ค่าขอบในฟอร์มต้องทำให้เจอบั๊ก');
+  assert.deepEqual(hits.filter(h => h.includes('/danger')), [], 'ห้ามมี request จากปุ่มหรือลิงก์อันตราย ทั้งจาก explore และ @links');
+  assert.ok(r.skipped.includes('ตกลง'), 'ปุ่ม "ตกลง" ใน dialog ยืนยันการลบต้องถูกข้าม');
+  assert.ok(!r.pages.some((u: string) => !u.startsWith('http://127.0.0.1')), 'ห้ามออกนอก allowlist');
 });
 
 test('report เขียน bug report ครบหัวข้อและไม่เผยความลับ', async () => {
   const { code, out } = await bot('report');
   assert.equal(code, 0, out);
   const files = readdirSync(`${root}/reports/bugs`).filter(f => /^BUG-FX-.*\.md$/.test(f));
-  assert.equal(files.length, 2);
+  assert.ok(files.length > 5, String(files.length));
   const text = files.map(f => readFileSync(`${root}/reports/bugs/${f}`, 'utf8')).join('\n');
   for (const h of ['ความรุนแรง:** Critical', 'ขั้นตอนทำซ้ำ', 'คาดหวัง', 'ที่เกิดขึ้นจริง', 'chromium']) assert.ok(text.includes(h), h);
   assert.ok(!text.includes(TOKEN) && !text.includes(PASSWORD));
+  const html = readFileSync(`${root}/reports/fixture/summary.html`, 'utf8');
+  for (const h of ['เทียบกับรอบก่อน', 'ความครอบคลุม requirement', 'TC-FX-API-LEAKY']) assert.ok(html.includes(h), h);
+});
+
+test('ส่ง Discord และเปิด GitHub Issue ไม่ซ้ำ', async () => {
+  const got: { url: string; body: any }[] = [];
+  const issues: { title: string }[] = [];
+  const api = createServer(async (req, res) => {
+    let body = '';
+    for await (const c of req) body += c;
+    if (req.method === 'POST') { got.push({ url: req.url!, body: JSON.parse(body) }); if (req.url!.endsWith('/issues')) issues.push(JSON.parse(body)); }
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(req.method === 'GET' ? issues : {}));
+  });
+  await new Promise<void>(r => api.listen(4598, '127.0.0.1', r));
+  try {
+    const plain = { DISCORD_WEBHOOK_URL: 'http://127.0.0.1:4598/hook' };
+    await bot.call({ env: plain }, 'report');
+    assert.deepEqual(got.map(g => g.url), ['/hook'], 'ค่าเริ่มต้นต้องไม่เปิด issue');
+    const gh = { GITHUB_TOKEN: 'x'.repeat(20), GITHUB_REPOSITORY: 'a/b', GITHUB_API_URL: 'http://127.0.0.1:4598' };
+    await bot.call({ env: gh }, 'report', '--github-issues');
+    const first = issues.length;
+    assert.ok(first > 5);
+    await bot.call({ env: gh }, 'report', '--github-issues');
+    assert.equal(issues.length, first, 'รันซ้ำต้องไม่เปิด issue ซ้ำ');
+  } finally { api.close(); api.closeAllConnections(); }
+});
+
+test('เจอ 429 แล้วหยุด บอกว่าบอทถี่ไป และไม่นับเป็นบั๊กของเว็บ', async () => {
+  const env = { FIXTURE_LIMITED: '1' };
+  const smoke = await bot.call({ env }, 'run', '--tag', '@smoke', '--project', 'chromium');
+  assert.equal(smoke.code, 1);
+  assert.match(smoke.out, /เว็บตอบ 429/);
+  const { code, out } = await bot.call({ env }, 'explore');
+  assert.equal(code, 1);
+  assert.match(out, /หยุดสำรวจ: เว็บตอบ 429/);
+  const r = JSON.parse(readFileSync(`${root}/reports/fixture/explore.json`, 'utf8'));
+  assert.ok(!r.problems.some((p: any) => /^429/.test(p.message)));
 });
