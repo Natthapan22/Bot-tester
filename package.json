@@ -1,6 +1,6 @@
 {
   "name": "bot-tester",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "บอท QA ครบวงจร: วางแผน ออกแบบเคส รันเทสต์ สำรวจ และรายงานบั๊ก ด้วย CLI เดียว",
   "private": true,
   "license": "MIT",
@@ -9,18 +9,18 @@
     "node": ">=22"
   },
   "bin": {
-    "bot": "bin/bot-tester.mjs",
+    "bot": "bin/bot.mjs",
     "bot-tester": "bin/bot-tester.mjs"
   },
   "scripts": {
-    "bot": "node bin/bot-tester.mjs",
+    "bot": "node bin/bot.mjs",
     "smoke": "node bin/bot-tester.mjs run --tag @smoke --site",
     "typecheck": "tsc",
     "check:secrets": "node scripts/check-secrets.mjs",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "test": "tsc && node --import tsx --test selftest/*.test.ts",
     "setup": "node scripts/setup.mjs",
-    "ui": "node bin/bot-tester.mjs"
+    "ui": "node bin/bot.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

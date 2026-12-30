@@ -47,13 +47,14 @@
         <select id="tag"></select>
       </fieldset>
       <fieldset><legend>เบราว์เซอร์</legend><div class="checks" id="projects"></div></fieldset>
-      <fieldset><label class="check"><input type="checkbox" id="headed"> เปิดหน้าต่างเบราว์เซอร์ให้เห็นตอนรัน</label></fieldset>
+      <fieldset id="headedBox"><label class="check"><input type="checkbox" id="headed"> เปิดหน้าต่างเบราว์เซอร์ให้เห็นตอนรัน</label></fieldset>
     </div>
     <div class="go"><button id="run">เริ่ม</button><button type="button" id="stop" disabled>หยุด</button></div>
     <p class="note bad" id="error" role="alert"></p>
   </form>
   <section aria-label="ผลการรัน">
     <p id="status" role="status">ยังไม่ได้รัน</p>
+    <p class="note" id="pick" hidden><a target="_blank">เปิดหน้าเลือกทีละเทสต์</a> ใช้เสร็จแล้วกดหยุด</p>
     <pre id="log" tabindex="0" aria-label="บันทึกการทำงาน"></pre>
     <ul class="links" id="links"></ul>
   </section>
@@ -63,7 +64,7 @@ const TOKEN = '__TOKEN__';
 const $ = id => document.getElementById(id);
 const COMMANDS = [
   ['run', 'รันเทสต์', 'เลือกชุดและเบราว์เซอร์ แล้วสรุปผลให้'],
-  ['pick', 'เลือกทีละเทสต์', 'เปิดหน้าต่าง Playwright ให้ติ๊กเองและดูทีละขั้น'],
+  ['pick', 'เลือกทีละเทสต์', 'เปิดหน้าของ Playwright ให้ติ๊กเองและดูทีละขั้น'],
   ['all', 'ทำครบทุกขั้น', 'วางแผน ออกแบบ รัน สำรวจ สรุปผล'],
   ['explore', 'สำรวจเว็บเอง', 'กดปุ่มและส่งฟอร์มจริง ห้ามใช้กับ production'],
   ['plan', 'วางแผน', 'สร้าง test plan จาก requirements.md'],
@@ -73,7 +74,7 @@ const COMMANDS = [
 const TAGS = { '@smoke': 'เช็กเร็ว หน้าหลักและล็อกอิน', '@regression': 'ทุกชุดรวมกัน', '@e2e': 'flow ผู้ใช้จริง', '@api': 'API', '@visual': 'หน้าตาเทียบรอบก่อน', '@a11y': 'การเข้าถึง (WCAG)', '@links': 'ลิงก์และรูปเสีย', '@perf': 'ความเร็ว', '@security': 'ความปลอดภัยพื้นฐาน' };
 const PROJECTS = { chromium: 'Chrome', firefox: 'Firefox', webkit: 'Safari (WebKit)', 'iphone-13': 'iPhone 13', 'pixel-7': 'Pixel 7' };
 const LINKS = { summary: 'สรุปผล', tests: 'ผลทุกเทสต์', plan: 'Test plan', cases: 'Test case (CSV)' };
-let state, running = false;
+let state, running = false, picking = false;
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const command = () => document.querySelector('[name=command]:checked').value;
@@ -99,6 +100,8 @@ function refresh() {
   const needsEnv = ['run', 'pick', 'all', 'explore'].includes(command());
   $('run').disabled = running || !s || !!s.error || (needsEnv && s.missing.length > 0);
   $('stop').disabled = !running;
+  $('headedBox').hidden = state.docker; // ใน container เปิดหน้าต่างไม่ได้
+  $('pick').hidden = !(running && picking && state.pickUrl);
   $('links').replaceChildren(...Object.entries(s?.links ?? {}).filter(([, href]) => href)
     .map(([k, href]) => el('li', {}, el('a', { href, target: '_blank', textContent: LINKS[k] }))));
 }
@@ -112,6 +115,7 @@ async function load() {
     $('tag').append(...Object.keys(TAGS).filter(t => state.tags.includes(t)).map(value => el('option', { value })));
     $('projects').append(...state.projects.map((value, i) => el('label', { className: 'check' }, el('input', { type: 'checkbox', value, checked: !i }), PROJECTS[value])));
   }
+  if (state.pickUrl) $('pick').firstElementChild.href = state.pickUrl;
   refresh();
 }
 
@@ -143,8 +147,8 @@ $('stop').addEventListener('click', () => post('/api/stop'));
 load().then(() => {
   const events = new EventSource('/api/events');
   const on = (type, fn) => events.addEventListener(type, e => fn(JSON.parse(e.data)));
-  on('reset', d => { $('log').textContent = ''; append(d.log); running = d.running; if (d.job) (running ? show(`กำลังรัน: ${d.job.title}`) : done(d.job)); refresh(); });
-  on('start', j => { $('log').textContent = ''; running = true; show(`กำลังรัน: ${j.title}`); refresh(); });
+  on('reset', d => { $('log').textContent = ''; append(d.log); running = d.running; picking = /--pick$/.test(d.job?.title); if (d.job) (running ? show(`กำลังรัน: ${d.job.title}`) : done(d.job)); refresh(); });
+  on('start', j => { $('log').textContent = ''; running = true; picking = /--pick$/.test(j.title); show(`กำลังรัน: ${j.title}`); refresh(); });
   on('log', append);
   on('end', j => { running = false; done(j); load(); });
   events.onerror = () => { running = false; show('การเชื่อมต่อหลุด พิมพ์ bot ใน terminal ใหม่ถ้าปิดไปแล้ว', 'bad'); refresh(); };

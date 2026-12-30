@@ -8,7 +8,7 @@
 
 ## คำสั่งที่ใช้บ่อย
 
-**ติดตั้งลงเครื่อง** (ครั้งเดียวต่อเครื่อง ต้องมี Node.js 22+ และ Git)
+**ติดตั้งลงเครื่อง** (ครั้งเดียวต่อเครื่อง ต้องมี [Docker Desktop](https://www.docker.com/products/docker-desktop/), Node.js 22+ และ Git)
 
 ```sh
 git clone https://github.com/Natthapan22/Bot-tester.git
@@ -19,11 +19,13 @@ npm run setup
 
 แล้วกรอกรหัสผ่านที่ต้องใช้ในไฟล์ `.env` ([รายละเอียด](#3-เริ่มใช้ใน-5-นาที))
 
-**เปิดหน้า UI** (พิมพ์จากโฟลเดอร์ไหนก็ได้ ปิดด้วย Ctrl+C)
+**เปิดหน้า UI** (พิมพ์จากโฟลเดอร์ไหนก็ได้)
 
 ```sh
 bot
 ```
+
+`bot` เปิด Docker และ container ให้เอง แล้วเปิดหน้าเว็บ กด **Ctrl+C** เมื่อเลิกใช้ container จะหยุดและถูกลบเอง (Docker Desktop ยังเปิดอยู่)
 
 ## 1. บอทนี้คืออะไร
 
@@ -43,9 +45,11 @@ npx bot-tester <คำสั่ง> --site <ชื่อเว็บ>
 
 ## 2. สิ่งที่ต้องมีก่อน
 
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) พื้นที่ว่างราว 5 GB
 - [Node.js](https://nodejs.org/) 22 ขึ้นไป (`node -v`)
 - [Git](https://git-scm.com/)
-- เฉพาะคำสั่ง `k6`: [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) หรือ Docker
+
+เครื่องที่ใช้ Docker ไม่ได้ ดู [รันแบบไม่ใช้ Docker](#รันแบบไม่ใช้-docker)
 
 ## 3. เริ่มใช้ใน 5 นาที
 
@@ -56,7 +60,7 @@ npm install
 npm run setup
 ```
 
-`npm run setup` ติดตั้งเบราว์เซอร์ สร้าง `.env` จาก `.env.example` และเพิ่มคำสั่ง `bot` ให้ใช้ได้จากทุกโฟลเดอร์ (`bot-tester` ก็ใช้ได้ เป็นตัวเดียวกัน) รันซ้ำได้ ไม่ทับ `.env` เดิม
+`npm run setup` สร้าง `.env` จาก `.env.example` เพิ่มคำสั่ง `bot` ให้ใช้ได้จากทุกโฟลเดอร์ และเตรียม Docker image (ครั้งแรกโหลดหลาย GB) รันซ้ำได้ ไม่ทับ `.env` เดิม
 
 เปิด `.env` แล้วกรอก `SAUCE_PASSWORD` ใช้รหัสที่แสดงอยู่บนหน้าแรกของ [saucedemo.com](https://www.saucedemo.com/) ใต้หัวข้อ "Password for all users" (เป็นเว็บฝึก รหัสเปิดเผยอยู่แล้ว แต่ repo นี้ไม่เก็บรหัสผ่านใดๆ) แล้วเลือกใช้แบบไหนก็ได้:
 
@@ -72,17 +76,26 @@ bot
 bot run --site saucedemo --tag @smoke
 ```
 
-ควรเห็น `20 passed` บน Linux ถ้าเบราว์เซอร์เปิดไม่ขึ้นให้ใช้ `npx playwright install --with-deps`
+ควรเห็น `20 passed` ทั้งสองแบบรันใน Docker แก้ไฟล์ใน `sites/` หรือ `tests/` แล้วรันใหม่ได้เลย ไม่ต้อง build ซ้ำ
 
-ถ้า setup เพิ่มคำสั่งกลางไม่ได้ (เครื่องที่ทำงานมักไม่ให้สิทธิ์) ใช้ `npx bot-tester` ในโฟลเดอร์นี้แทนได้ทุกคำสั่ง
+ถ้า setup เพิ่มคำสั่งกลางไม่ได้ (เครื่องที่ทำงานมักไม่ให้สิทธิ์) เปิด UI ด้วย `npm run ui` ในโฟลเดอร์นี้แทน
+
+### รันแบบไม่ใช้ Docker
+
+`npx bot-tester` ในโฟลเดอร์นี้รับคำสั่งเดียวกับ `bot` ทุกอย่าง แต่รันบนเครื่องตรงๆ (CI ใช้แบบนี้) ต้องติดตั้งเบราว์เซอร์เองก่อนครั้งแรก:
+
+```sh
+npx playwright install      # Linux เพิ่ม --with-deps
+npx bot-tester run --site saucedemo --tag @smoke --headed
+```
 
 ### ย้ายเครื่องหรืออัปเดต
 
 - **เครื่องใหม่:** ทำ 4 บรรทัดด้านบนซ้ำ แล้วกรอก `.env` ใหม่ (ส่งต่อผ่าน password manager ไม่ใช่แชตหรือ git)
 - **อัปเดต:** `git pull && npm install && npm run setup`
 - **อย่าลบหรือย้ายโฟลเดอร์นี้** คำสั่ง `bot` ชี้มาที่นี่ ถ้าย้ายให้รัน `npm run setup` ใหม่
-- ผลรันเก่าและ baseline ของ `@visual` อยู่ในเครื่องเดิม ถ้าอยากได้ประวัติให้คัดลอก `reports/` ไปด้วย ส่วน baseline ให้เก็บใหม่ในเครื่องใหม่
-- **ถอนการติดตั้ง:** `npm uninstall -g bot-tester` แล้วลบโฟลเดอร์
+- ผลรันเก่าและ baseline ของ `@visual` อยู่ในเครื่องเดิม ถ้าอยากได้ประวัติให้คัดลอก `reports/` ไปด้วย ส่วน baseline ให้เก็บใหม่ในเครื่องใหม่ (baseline ของ Docker กับของแบบไม่ใช้ Docker แยกกัน เพราะฟอนต์ต่างกัน)
+- **ถอนการติดตั้ง:** `npm uninstall -g bot-tester`, `docker rmi $(docker images -q bot-tester)` แล้วลบโฟลเดอร์
 
 ## 4. คำสั่งทั้งหมด
 
@@ -103,8 +116,8 @@ bot run --site saucedemo --tag @smoke
 | --- | --- |
 | `--tag <@tag>` | เลือกชุดเทสต์ ไม่ใส่ = `@regression` (ทุกชุด) |
 | `--project <ชื่อ>` | `chromium` `firefox` `webkit` `iphone-13` `pixel-7` ใส่ซ้ำได้ |
-| `--headed` | เปิดหน้าต่างเบราว์เซอร์ให้เห็น |
-| `--pick` | ใช้กับ `run` เปิดหน้าต่าง Playwright ให้ติ๊กทีละเทสต์ (ไม่บันทึกลงรายงาน) |
+| `--headed` | เปิดหน้าต่างเบราว์เซอร์ให้เห็น (เฉพาะ `npx bot-tester` เพราะใน Docker ไม่มีหน้าจอ) |
+| `--pick` | ใช้กับ `run` เปิดหน้าของ Playwright ให้ติ๊กทีละเทสต์ (ไม่บันทึกลงรายงาน) |
 | `--update-snapshots` | ใช้ภาพรอบนี้เป็น baseline ใหม่ของ `@visual` |
 | `--github-issues` | เปิด GitHub Issue ให้บั๊กใหม่ |
 
@@ -282,6 +295,9 @@ GitHub หยุดรอบเช้าเองถ้า repo public ไม่
 
 | อาการ | สาเหตุและวิธีแก้ |
 | --- | --- |
+| เทสต์เว็บที่รันในเครื่อง (`localhost`) ไม่ได้ | ใน container คำว่า `localhost` คือตัว container เอง ใช้ `http://host.docker.internal:<พอร์ต>/` ทั้งใน `baseURL` และ `allowlist` และเว็บต้องรับการเชื่อมต่อจากนอก `127.0.0.1` |
+| `Docker ยังไม่พร้อม` | เปิด Docker Desktop เองรอจนขึ้นว่า running แล้วพิมพ์ `bot` ใหม่ |
+| เบราว์เซอร์ใน Docker ปิดตัวเอง | หน่วยความจำไม่พอ เพิ่มใน Docker Desktop > Settings > Resources หรือรันทีละเบราว์เซอร์ |
 | หา element ไม่เจอ | เปิด trace ดูหน้าจอตอนพัง แล้วใช้ `npx playwright codegen <url>` หา locator ใหม่ เลือก `getByRole` ก่อน แก้ใน Page Object |
 | `strict mode violation` | locator เจอหลายตัว ระบุ `name` ให้ชัดขึ้น หรือ `.filter({ hasText })` |
 | flaky | มักอ่านค่าก่อนหน้าโหลดเสร็จ ใช้ `await expect(locator)...` ที่รอเองแทน `allInnerTexts()` ทันที และอย่าใช้ `waitForTimeout` แก้ปัญหา |
@@ -308,7 +324,9 @@ GitHub หยุดรอบเช้าเองถ้า repo public ไม่
 ## 12. โครงสร้างโฟลเดอร์
 
 ```text
+bin/bot.mjs               คำสั่ง bot: เปิด/ปิด Docker แล้วเรียก bot-tester ข้างใน
 bin/bot-tester.mjs        ตัวเรียก CLI
+Dockerfile                เบราว์เซอร์และ dependency (โค้ดเข้ามาตอนรัน)
 src/                      โค้ดหลักของบอท
   cli.ts                  คำสั่งและตัวเลือก
   ui.ts ui.html           หน้า UI เปิดได้เฉพาะในเครื่องตัวเอง

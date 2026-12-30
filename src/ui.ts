@@ -8,7 +8,11 @@ import dotenv from 'dotenv';
 import { ROOT, loadSite, missingEnv, siteNames } from './config.ts';
 import { OWNED_ONLY, TAGS } from './suites.ts';
 
-const PORT = 4600;
+/** ตั้งโดย bin/bot.mjs เมื่อรันใน Docker */
+const { BOT_DOCKER, BOT_UI_PORT, BOT_PICK_PORT } = process.env;
+const PORT = Number(BOT_UI_PORT ?? 4600);
+// ใน container ต้องรับจากข้างนอกได้ ฝั่งเครื่องจริงเปิดพอร์ตให้เฉพาะ 127.0.0.1
+const HOST = BOT_DOCKER ? '0.0.0.0' : '127.0.0.1';
 const COMMANDS = ['all', 'run', 'pick', 'explore', 'plan', 'design', 'report'];
 const PROJECTS = ['chromium', 'firefox', 'webkit', 'iphone-13', 'pixel-7'];
 /** โฟลเดอร์ผลรันที่เปิดดูผ่านหน้าเว็บได้ นอกนั้นไม่ได้ (เช่น .env) */
@@ -46,7 +50,7 @@ async function state() {
       };
     } catch (e) { return { name, error: e instanceof Error ? e.message : String(e) }; }
   }));
-  return { sites, tags: TAGS, ownedOnly: OWNED_ONLY, projects: PROJECTS, job, running: !!child };
+  return { sites, tags: TAGS, ownedOnly: OWNED_ONLY, projects: PROJECTS, docker: !!BOT_DOCKER, pickUrl: BOT_DOCKER ? `http://127.0.0.1:${BOT_PICK_PORT}/` : null, job, running: !!child };
 }
 
 const exec = (args: string[]) => new Promise<number>(done => {
@@ -141,7 +145,7 @@ export function ui(): Promise<number> {
     const server = createServer((req, res) => {
       handle(req, res, (server.address() as AddressInfo).port).catch(() => { if (!res.headersSent) res.writeHead(400); res.end(); });
     });
-    server.on('error', (e: NodeJS.ErrnoException) => (e.code === 'EADDRINUSE' ? server.listen(0, '127.0.0.1') : fail(e)));
+    server.on('error', (e: NodeJS.ErrnoException) => (e.code === 'EADDRINUSE' && !BOT_DOCKER ? server.listen(0, HOST) : fail(e)));
     server.on('listening', () => {
       const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
       console.log(`เปิดหน้าเลือกเทสต์: ${url}\nปิดด้วย Ctrl+C`);
@@ -149,6 +153,6 @@ export function ui(): Promise<number> {
     });
     const quit = () => { stop(); server.close(); server.closeAllConnections(); done(0); };
     process.once('SIGINT', quit).once('SIGTERM', quit);
-    server.listen(PORT, '127.0.0.1'); // เฉพาะเครื่องนี้ คนในวงแลนเปิดไม่ได้
+    server.listen(PORT, HOST); // เฉพาะเครื่องนี้ คนในวงแลนเปิดไม่ได้
   });
 }

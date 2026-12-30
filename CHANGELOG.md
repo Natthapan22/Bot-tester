@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- `bot` รันใน Docker: เปิด Docker, เตรียม image และเปิดหน้า UI ให้เอง กด Ctrl+C หรือปิด terminal แล้ว container หยุดและถูกลบ
+- `run --pick` ใน Docker เปิดเป็นหน้าเว็บ
+- `npx bot-tester` ยังรันบนเครื่องตรงๆ เหมือนเดิม
+
 ## 1.1.1
 
 - คำสั่งสั้น `bot` ใช้แทน `bot-tester` ได้ทุกที่

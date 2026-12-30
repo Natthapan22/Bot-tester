@@ -1,0 +1,4 @@
+# ส่งเข้า build แค่สองไฟล์นี้ .env และผลรันจึงไม่มีทางติดไปใน image
+*
+!package.json
+!package-lock.json

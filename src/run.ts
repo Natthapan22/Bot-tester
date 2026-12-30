@@ -29,7 +29,11 @@ export function run(site: Site, opts: RunOptions = {}): number {
     cwd: ROOT, stdio: 'inherit', env: { ...process.env, BOT_SITE: site.name, BOT_TAG: tag },
   }).status;
   if (opts.pick) { // โหมดนี้ไม่เขียน results.json จึงไม่แตะผลรอบก่อน
-    args.push('--ui');
+    const { BOT_DOCKER, BOT_PICK_PORT } = process.env;
+    if (BOT_DOCKER) { // ใน container ไม่มีหน้าจอ เปิดเป็นหน้าเว็บแทน
+      args.push('--ui-host', '0.0.0.0', '--ui-port', BOT_PICK_PORT!);
+      console.log(`เปิดหน้าเลือกทีละเทสต์ที่ http://127.0.0.1:${BOT_PICK_PORT}/`);
+    } else args.push('--ui');
     return spawn() ?? 1;
   }
 
