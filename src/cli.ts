@@ -1,10 +1,14 @@
 import { parseArgs } from 'node:util';
 import { loadSite, siteNames, type Site } from './config.ts';
+import { design } from './design.ts';
+import { plan } from './plan.ts';
 import { report } from './report.ts';
 import { run, type RunOptions } from './run.ts';
 
 type Options = RunOptions & { githubIssues?: boolean };
 const COMMANDS: Record<string, { help: string; exec: (site: Site, o: Options) => number | Promise<number> }> = {
+  plan: { help: 'สร้าง test plan, traceability และคำถามจาก requirements.md', exec: plan },
+  design: { help: 'สร้าง test-cases.csv จาก requirements.md', exec: design },
   run: { help: 'รันเทสต์ เลือกชุดด้วย --tag (ค่าเริ่มต้น @regression)', exec: run },
   report: { help: 'สร้าง bug report จากผลรันล่าสุด', exec: report },
 };

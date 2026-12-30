@@ -14,3 +14,8 @@
 - `report` สร้าง bug report พร้อม screenshot, video, trace และปิดค่าความลับ
 - `knownIssues`: บั๊กที่รู้อยู่แล้วยังขึ้นรายงาน แต่ไม่ทำให้ CI แดง
 - `npm test` ทดสอบตัวบอทกับเว็บจำลองที่ฝังบั๊กไว้
+
+### เฟส 3: วางแผนและออกแบบ
+- `plan` สร้าง `docs/<เว็บ>/test-plan.md`: ขอบเขต ความเสี่ยง เกณฑ์ traceability และคำถามถึงเจ้าของ requirement
+- `design` สร้าง `docs/<เว็บ>/test-cases.csv` ด้วย Equivalence Partitioning, Boundary Value, Decision Table, State Transition
+- ID ของ test case คงที่ แม้แทรก requirement ใหม่ และเก็บเคสที่คนเขียนเองไว้

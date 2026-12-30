@@ -1,0 +1,32 @@
+﻿ID,Requirement,ชื่อ,ขั้นตอน,ข้อมูลทดสอบ,ผลที่คาดหวัง,ประเภท,ความสำคัญ,เทคนิค,ที่มา
+TC-KH-01-01,REQ-KH-01,เปิดหน้าแรก,เปิดหน้าแรก,-,จำนวนบทเรียนเท่ากับใน manifest,Positive,Critical,Equivalence Partitioning,auto
+TC-KH-01-01,REQ-KH-01,เปิดหน้าแรก,เปิดหน้าแรก,-,ไฟล์บทเรียนทุกไฟล์ใน manifest โหลดสำเร็จ,Positive,Critical,Equivalence Partitioning,auto
+TC-KH-02-01,REQ-KH-02,ค้นหาด้วยชื่อบทเรียน,ค้นหาด้วยชื่อบทเรียน,-,เห็นบทเรียนนั้น,Positive,High,Equivalence Partitioning,auto
+TC-KH-02-02,REQ-KH-02,ค้นหาคำที่ไม่มี,ค้นหาคำที่ไม่มี,-,"แจ้ง ""ไม่พบ"" พร้อมคำที่ค้น",Negative,High,Equivalence Partitioning,auto
+TC-KH-02-03,REQ-KH-02,กดปุ่มกรองหมวดบนหน้าแรก,กดปุ่มกรองหมวดบนหน้าแรก,-,จำนวนบทตรงกับ manifest,Positive,High,Equivalence Partitioning,auto
+TC-KH-02-04,REQ-KH-02,เปิดหมวดจากเมนูด้านบน,เปิดหมวดจากเมนูด้านบน,-,จำนวนบทตรงกับ manifest,Positive,High,Equivalence Partitioning,auto
+TC-KH-02-05,REQ-KH-02,เปิดลิงก์หมวดที่ไม่มี,เปิดลิงก์หมวดที่ไม่มี,-,"แจ้ง ""ไม่พบหมวดหมู่นี้""",Negative,High,Equivalence Partitioning,auto
+TC-KH-03-01,REQ-KH-03,กดการ์ดบทเรียน,กดการ์ดบทเรียน,-,เปิดบทเรียนที่ชื่อตรงกัน,Positive,Critical,Equivalence Partitioning,auto
+TC-KH-03-02,REQ-KH-03,ยังไม่อ่าน > กด Mark as Read > อ่านจบแล้ว,"เริ่มจากสถานะ ""ยังไม่อ่าน"" > กด Mark as Read",-,"สถานะเป็น ""อ่านจบแล้ว""",Positive,Critical,State Transition,auto
+TC-KH-03-03,REQ-KH-03,อ่านจบแล้ว > กด Mark as Read > ยังไม่อ่าน,"เริ่มจากสถานะ ""อ่านจบแล้ว"" > กด Mark as Read",-,"สถานะเป็น ""ยังไม่อ่าน""",Positive,Critical,State Transition,auto
+TC-KH-03-04,REQ-KH-03,อ่านจบแล้วรีเฟรชหน้า,อ่านจบแล้วรีเฟรชหน้า,-,สถานะยังเป็นอ่านจบแล้ว,Positive,Critical,Equivalence Partitioning,auto
+TC-KH-04-01,REQ-KH-04,ตอบถูก=3 จาก 3,ตั้งค่า ตอบถูก=3 จาก 3 > ส่งข้อมูล,ตอบถูก=3 จาก 3,ผ่าน: แจ้งว่าผ่านแล้ว,Positive,High,Decision Table,auto
+TC-KH-04-02,REQ-KH-04,ตอบถูก=2 จาก 3,ตั้งค่า ตอบถูก=2 จาก 3 > ส่งข้อมูล,ตอบถูก=2 จาก 3,ผ่าน: แจ้งว่าผ่านแล้ว,Positive,High,Decision Table,auto
+TC-KH-04-03,REQ-KH-04,ตอบถูก=1 จาก 3,ตั้งค่า ตอบถูก=1 จาก 3 > ส่งข้อมูล,ตอบถูก=1 จาก 3,ปฏิเสธ: แจ้งว่าเกือบแล้ว ให้ทำใหม่,Negative,High,Decision Table,auto
+TC-KH-04-04,REQ-KH-04,ตอบถูก=0 จาก 3,ตั้งค่า ตอบถูก=0 จาก 3 > ส่งข้อมูล,ตอบถูก=0 จาก 3,ปฏิเสธ: แจ้งว่าเกือบแล้ว ให้ทำใหม่,Negative,High,Decision Table,auto
+TC-KH-04-05,REQ-KH-04,ทำใหม่ได้คะแนนต่ำกว่าเดิม,ทำใหม่ได้คะแนนต่ำกว่าเดิม,-,ยังแสดงคะแนนดีที่สุด,Positive,High,Equivalence Partitioning,auto
+TC-KH-05-01,REQ-KH-05,มืด > กดสลับธีม > สว่าง,"เริ่มจากสถานะ ""มืด"" > กดสลับธีม",-,"สถานะเป็น ""สว่าง""",Positive,Low,State Transition,auto
+TC-KH-05-02,REQ-KH-05,สว่าง > กดสลับธีม > มืด,"เริ่มจากสถานะ ""สว่าง"" > กดสลับธีม",-,"สถานะเป็น ""มืด""",Positive,Low,State Transition,auto
+TC-KH-05-03,REQ-KH-05,เลือกธีมสว่างแล้วรีเฟรชหน้า,เลือกธีมสว่างแล้วรีเฟรชหน้า,-,ยังเป็นธีมสว่าง,Positive,Low,Equivalence Partitioning,auto
+TC-KH-06-01,REQ-KH-06,ด้านคำถาม > กดการ์ด > ด้านคำตอบ,"เริ่มจากสถานะ ""ด้านคำถาม"" > กดการ์ด",-,"สถานะเป็น ""ด้านคำตอบ""",Positive,Medium,State Transition,auto
+TC-KH-06-02,REQ-KH-06,ด้านคำตอบ > กดการ์ด > ด้านคำถาม,"เริ่มจากสถานะ ""ด้านคำตอบ"" > กดการ์ด",-,"สถานะเป็น ""ด้านคำถาม""",Positive,Medium,State Transition,auto
+TC-KH-06-03,REQ-KH-06,กด Enter ที่การ์ดด้วยคีย์บอร์ด,กด Enter ที่การ์ดด้วยคีย์บอร์ด,-,พลิกเป็นด้านคำตอบ,Positive,Medium,Equivalence Partitioning,auto
+TC-KH-SMOKE-HOME,REQ-KH-07,หน้า home โหลดได้,เปิด /,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
+TC-KH-A11Y-HOME,REQ-KH-09,หน้า home ผ่านเกณฑ์การเข้าถึง,เปิด / > สแกนด้วย axe (WCAG 2 A/AA),-,ไม่มีปัญหาระดับ serious หรือ critical,Positive,Medium,ชุด @a11y,auto
+TC-KH-SMOKE-CATEGORY,REQ-KH-07,หน้า category โหลดได้,เปิด #/category/testing-qa,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
+TC-KH-SMOKE-LESSON,REQ-KH-07,หน้า lesson โหลดได้,เปิด #/lesson/tester-course,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
+TC-KH-A11Y-LESSON,REQ-KH-09,หน้า lesson ผ่านเกณฑ์การเข้าถึง,เปิด #/lesson/tester-course > สแกนด้วย axe (WCAG 2 A/AA),-,ไม่มีปัญหาระดับ serious หรือ critical,Positive,Medium,ชุด @a11y,auto
+TC-KH-VISUAL-LESSON,REQ-KH-10,หน้า lesson หน้าตาไม่เปลี่ยนจากรอบก่อน,เปิด #/lesson/tester-course > แคปภาพเทียบ baseline,-,ต่างจาก baseline ไม่เกิน 1%,Positive,Low,ชุด @visual,auto
+TC-KH-API-MANIFEST,REQ-KH-08,manifest ถูกโครงสร้าง id และ slug ไม่ซ้ำ,GET data/manifest.json,-,status 200 และโครงสร้าง JSON ถูกต้อง,Positive,High,ชุด @api,auto
+TC-KH-API-LESSON,REQ-KH-08,ไฟล์บทเรียนถูกโครงสร้าง,GET data/lessons/07-tester-course.json,-,status 200 และโครงสร้าง JSON ถูกต้อง,Positive,High,ชุด @api,auto
+TC-KH-API-LESSON-MISSING,REQ-KH-08,ไฟล์บทเรียนถูกโครงสร้าง: บทเรียนที่ไม่มีตอบ 404,GET data/lessons/bot-tester-not-found.json,-,status 404,Negative,High,ชุด @api,auto

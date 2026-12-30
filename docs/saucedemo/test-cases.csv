@@ -1,0 +1,37 @@
+﻿ID,Requirement,ชื่อ,ขั้นตอน,ข้อมูลทดสอบ,ผลที่คาดหวัง,ประเภท,ความสำคัญ,เทคนิค,ที่มา
+TC-SD-01-01,REQ-SD-01,"ชื่อผู้ใช้=ถูก, รหัสผ่าน=ถูก","ตั้งค่า ชื่อผู้ใช้=ถูก, รหัสผ่าน=ถูก > ส่งข้อมูล","ชื่อผู้ใช้=ถูก, รหัสผ่าน=ถูก",ผ่าน: ไปหน้าสินค้า,Positive,Critical,Decision Table,auto
+TC-SD-01-02,REQ-SD-01,"ชื่อผู้ใช้=ถูก, รหัสผ่าน=ผิด","ตั้งค่า ชื่อผู้ใช้=ถูก, รหัสผ่าน=ผิด > ส่งข้อมูล","ชื่อผู้ใช้=ถูก, รหัสผ่าน=ผิด","ปฏิเสธ: แจ้ง ""Username and password do not match any user in this service""",Negative,Critical,Decision Table,auto
+TC-SD-01-03,REQ-SD-01,"ชื่อผู้ใช้=ว่าง, รหัสผ่าน=ถูก","ตั้งค่า ชื่อผู้ใช้=ว่าง, รหัสผ่าน=ถูก > ส่งข้อมูล","ชื่อผู้ใช้=ว่าง, รหัสผ่าน=ถูก","ปฏิเสธ: แจ้ง ""Username is required""",Negative,Critical,Decision Table,auto
+TC-SD-01-04,REQ-SD-01,"ชื่อผู้ใช้=ถูก, รหัสผ่าน=ว่าง","ตั้งค่า ชื่อผู้ใช้=ถูก, รหัสผ่าน=ว่าง > ส่งข้อมูล","ชื่อผู้ใช้=ถูก, รหัสผ่าน=ว่าง","ปฏิเสธ: แจ้ง ""Password is required""",Negative,Critical,Decision Table,auto
+TC-SD-01-05,REQ-SD-01,"ชื่อผู้ใช้=ถูกล็อก, รหัสผ่าน=ถูก","ตั้งค่า ชื่อผู้ใช้=ถูกล็อก, รหัสผ่าน=ถูก > ส่งข้อมูล","ชื่อผู้ใช้=ถูกล็อก, รหัสผ่าน=ถูก","ปฏิเสธ: แจ้ง ""Sorry, this user has been locked out.""",Negative,Critical,Decision Table,auto
+TC-SD-01-06,REQ-SD-01,เปิดหน้าสินค้าโดยไม่ล็อกอิน,เปิดหน้าสินค้าโดยไม่ล็อกอิน,-,กลับหน้าล็อกอินพร้อมข้อความแจ้ง,Negative,Critical,Equivalence Partitioning,auto
+TC-SD-01-07,REQ-SD-01,กดออกจากระบบจากเมนู,กดออกจากระบบจากเมนู,-,กลับหน้าล็อกอิน,Positive,Critical,Equivalence Partitioning,auto
+TC-SD-02-01,REQ-SD-02,เปิดหน้าสินค้า,เปิดหน้าสินค้า,-,เห็นสินค้า 6 ชิ้น รูปไม่ซ้ำกัน,Positive,High,Equivalence Partitioning,auto
+TC-SD-02-02,REQ-SD-02,เรียงชื่อ A ไป Z,เรียงชื่อ A ไป Z,-,ชื่อเรียงจากน้อยไปมาก,Positive,High,Equivalence Partitioning,auto
+TC-SD-02-03,REQ-SD-02,เรียงชื่อ Z ไป A,เรียงชื่อ Z ไป A,-,ชื่อเรียงจากมากไปน้อย,Positive,High,Equivalence Partitioning,auto
+TC-SD-02-04,REQ-SD-02,เรียงราคาต่ำไปสูง,เรียงราคาต่ำไปสูง,-,ราคาเรียงจากน้อยไปมาก,Positive,High,Equivalence Partitioning,auto
+TC-SD-02-05,REQ-SD-02,เรียงราคาสูงไปต่ำ,เรียงราคาสูงไปต่ำ,-,ราคาเรียงจากมากไปน้อย,Positive,High,Equivalence Partitioning,auto
+TC-SD-03-01,REQ-SD-03,ไม่อยู่ในตะกร้า > กด Add to cart > อยู่ในตะกร้า,"เริ่มจากสถานะ ""ไม่อยู่ในตะกร้า"" > กด Add to cart",-,"สถานะเป็น ""อยู่ในตะกร้า""",Positive,Critical,State Transition,auto
+TC-SD-03-02,REQ-SD-03,อยู่ในตะกร้า > กด Remove > ไม่อยู่ในตะกร้า,"เริ่มจากสถานะ ""อยู่ในตะกร้า"" > กด Remove",-,"สถานะเป็น ""ไม่อยู่ในตะกร้า""",Positive,Critical,State Transition,auto
+TC-SD-03-03,REQ-SD-03,เพิ่มสินค้าครบทั้ง 6 ชิ้น,เพิ่มสินค้าครบทั้ง 6 ชิ้น,-,ตัวเลขบนตะกร้าเป็น 6,Positive,Critical,Equivalence Partitioning,auto
+TC-SD-03-04,REQ-SD-03,เปิดตะกร้า,เปิดตะกร้า,-,ชื่อและราคาตรงกับหน้าสินค้า,Positive,Critical,Equivalence Partitioning,auto
+TC-SD-04-01,REQ-SD-04,กรอกข้อมูลครบและสั่งซื้อจนจบ,กรอกข้อมูลครบและสั่งซื้อจนจบ,"firstName=Garrison, lastName=Hirthe, postalCode=55636","แสดง ""Thank you for your order!""",Positive,Critical,Equivalence Partitioning,auto
+TC-SD-04-02,REQ-SD-04,"ชื่อ=ว่าง, นามสกุล=มี, รหัสไปรษณีย์=มี","ตั้งค่า ชื่อ=ว่าง, นามสกุล=มี, รหัสไปรษณีย์=มี > ส่งข้อมูล","ชื่อ=ว่าง, นามสกุล=มี, รหัสไปรษณีย์=มี ; firstName=Rickie, lastName=Krajcik, postalCode=03683","ปฏิเสธ: แจ้ง ""First Name is required""",Negative,Critical,Decision Table,auto
+TC-SD-04-03,REQ-SD-04,"ชื่อ=มี, นามสกุล=ว่าง, รหัสไปรษณีย์=มี","ตั้งค่า ชื่อ=มี, นามสกุล=ว่าง, รหัสไปรษณีย์=มี > ส่งข้อมูล","ชื่อ=มี, นามสกุล=ว่าง, รหัสไปรษณีย์=มี ; firstName=Kacey, lastName=Schultz-Nader, postalCode=66876","ปฏิเสธ: แจ้ง ""Last Name is required""",Negative,Critical,Decision Table,auto
+TC-SD-04-04,REQ-SD-04,"ชื่อ=มี, นามสกุล=มี, รหัสไปรษณีย์=ว่าง","ตั้งค่า ชื่อ=มี, นามสกุล=มี, รหัสไปรษณีย์=ว่าง > ส่งข้อมูล","ชื่อ=มี, นามสกุล=มี, รหัสไปรษณีย์=ว่าง ; firstName=Rigoberto, lastName=McCullough, postalCode=95029","ปฏิเสธ: แจ้ง ""Postal Code is required""",Negative,Critical,Decision Table,auto
+TC-SD-04-05,REQ-SD-04,เปิดหน้าสรุปคำสั่งซื้อ,เปิดหน้าสรุปคำสั่งซื้อ,"firstName=Brandt, lastName=Anderson-Gorczany, postalCode=47583",ยอดรวมเท่ากับราคาสินค้าบวกภาษี,Positive,Critical,Equivalence Partitioning,auto
+TC-SD-04-06,REQ-SD-04,ชื่อ = 0 ตัวอักษร,"กรอก ""ชื่อ"" ยาว 0 ตัวอักษร > ส่งข้อมูล","ชื่อ=(ว่าง) ; firstName=Cathrine, lastName=Dickinson-Mitchell, postalCode=95719","แจ้ง ""First Name is required""",Negative,Critical,Boundary Value,auto
+TC-SD-04-07,REQ-SD-04,ชื่อ = 1 ตัวอักษร,"กรอก ""ชื่อ"" ยาว 1 ตัวอักษร > ส่งข้อมูล","ชื่อ=W ; firstName=Niko, lastName=King, postalCode=02515",ระบบรับค่า,Edge,Critical,Boundary Value,auto
+TC-SD-04-08,REQ-SD-04,ชื่อ = 11 ตัวอักษร,"กรอก ""ชื่อ"" ยาว 11 ตัวอักษร > ส่งข้อมูล","ชื่อ=FHmfzuYpRZa ; firstName=Karolann, lastName=Brown, postalCode=66841",ระบบรับค่า,Positive,Critical,Equivalence Partitioning,auto
+TC-SD-05-01,REQ-SD-05,problem_user เปิดหน้าสินค้า,problem_user เปิดหน้าสินค้า,-,รูปสินค้าไม่ซ้ำกัน,Positive,High,Equivalence Partitioning,auto
+TC-SD-05-02,REQ-SD-05,problem_user เพิ่มสินค้าครบทั้ง 6 ชิ้น,problem_user เพิ่มสินค้าครบทั้ง 6 ชิ้น,-,ตัวเลขบนตะกร้าเป็น 6,Positive,High,Equivalence Partitioning,auto
+TC-SD-05-03,REQ-SD-05,problem_user เรียงชื่อ Z ไป A,problem_user เรียงชื่อ Z ไป A,-,ชื่อเรียงจากมากไปน้อย,Positive,High,Equivalence Partitioning,auto
+TC-SD-05-04,REQ-SD-05,problem_user กรอกชื่อและนามสกุล,problem_user กรอกชื่อและนามสกุล,-,ค่าในช่องตรงกับที่กรอก,Positive,High,Equivalence Partitioning,auto
+TC-SD-SMOKE-LOGIN,REQ-SD-07,หน้า login โหลดได้,เปิด /,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
+TC-SD-A11Y-LOGIN,REQ-SD-08,หน้า login ผ่านเกณฑ์การเข้าถึง,เปิด / > สแกนด้วย axe (WCAG 2 A/AA),-,ไม่มีปัญหาระดับ serious หรือ critical,Positive,Medium,ชุด @a11y,auto
+TC-SD-VISUAL-LOGIN,REQ-SD-09,หน้า login หน้าตาไม่เปลี่ยนจากรอบก่อน,เปิด / > แคปภาพเทียบ baseline,-,ต่างจาก baseline ไม่เกิน 1%,Positive,Low,ชุด @visual,auto
+TC-SD-SMOKE-INVENTORY,REQ-SD-07,หน้า inventory โหลดได้,ล็อกอินด้วย standard > เปิด inventory.html,-,หน้าแสดงครบ ไม่ขาว ไม่มี error จากสคริปต์,Positive,Critical,ชุด @smoke,auto
+TC-SD-A11Y-INVENTORY,REQ-SD-08,หน้า inventory ผ่านเกณฑ์การเข้าถึง,ล็อกอินด้วย standard > เปิด inventory.html > สแกนด้วย axe (WCAG 2 A/AA),-,ไม่มีปัญหาระดับ serious หรือ critical,Positive,Medium,ชุด @a11y,auto
+TC-SD-VISUAL-INVENTORY,REQ-SD-09,หน้า inventory หน้าตาไม่เปลี่ยนจากรอบก่อน,ล็อกอินด้วย standard > เปิด inventory.html > แคปภาพเทียบ baseline,-,ต่างจาก baseline ไม่เกิน 1%,Positive,Low,ชุด @visual,auto
+TC-SD-API-HOME,REQ-SD-11,หน้าแรกตอบ 200,GET /,-,status 200,Positive,High,ชุด @api,auto
+TC-SD-API-NOT-FOUND,REQ-SD-11,path ที่ไม่มีตอบ 404,GET bot-tester-not-found,-,status 404,Negative,High,ชุด @api,auto
