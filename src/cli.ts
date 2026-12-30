@@ -3,6 +3,7 @@ import { loadSite, siteNames, type Site } from './config.ts';
 import { explore } from './explore.ts';
 import { k6 } from './k6.ts';
 import { design } from './design.ts';
+import { connectLocal } from './local.ts';
 import { plan } from './plan.ts';
 import { report } from './report.ts';
 import { run, type RunOptions } from './run.ts';
@@ -62,7 +63,9 @@ try {
     console.log(usage());
     process.exitCode = values.help ? 0 : 1;
   } else {
-    process.exitCode = await command.exec(await loadSite(values.site ?? ''), {
+    const site = await loadSite(values.site ?? '');
+    if (['run', 'explore', 'all'].includes(positionals[0])) await connectLocal(site);
+    process.exitCode = await command.exec(site, {
       tag: values.tag, project: values.project, headed: values.headed, pick: values.pick, updateSnapshots: values['update-snapshots'],
       githubIssues: values['github-issues'],
     });

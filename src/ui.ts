@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import dotenv from 'dotenv';
+import { addSite, type NewSite } from './add-site.ts';
 import { ROOT, loadSite, missingEnv, siteNames } from './config.ts';
 import { OWNED_ONLY, TAGS } from './suites.ts';
 
@@ -90,9 +91,12 @@ async function start(input: Record<string, unknown>) {
   job = { title: `bot-tester ${args.join(' ')}`, code: null };
   broadcast('start', job);
   void (async () => {
+    const began = Date.now();
     let code = await exec(args);
+    const results = join(ROOT, 'reports', site, 'results.json');
+    const fresh = existsSync(results) && statSync(results).mtimeMs >= began; // ไม่เอาผลเก่ามาสรุปถ้ารอบนี้เริ่มไม่ได้
     // กด "รันเทสต์" แล้วได้สรุปเลย ไม่ต้องกดอีกปุ่ม
-    if (command === 'run' && !stopped) code = Math.max(code, await exec(['report', '--site', site]));
+    if (command === 'run' && !stopped && fresh) code = Math.max(code, await exec(['report', '--site', site]));
     child = undefined;
     job = { ...job!, code };
     broadcast('end', { ...job, stopped });
@@ -112,11 +116,19 @@ async function handle(req: IncomingMessage, res: ServerResponse, port: number) {
   if (req.method === 'POST') {
     if (req.headers['x-token'] !== token) return send(403, 'forbidden');
     if (path === '/api/stop') { stop(); return send(204, ''); }
-    if (path !== '/api/run') return send(404, 'not found');
-    if (child) return send(409, 'มีงานกำลังรันอยู่');
+    if (path !== '/api/run' && path !== '/api/sites') return send(404, 'not found');
+    if (path === '/api/run' && child) return send(409, 'มีงานกำลังรันอยู่');
     let body = '';
     for await (const chunk of req) { body += chunk; if (body.length > 10_000) return send(413, 'too large'); }
-    const error = await start(JSON.parse(body));
+    const input = JSON.parse(body);
+    if (path === '/api/sites') {
+      const site: NewSite = {
+        url: String(input.url ?? ''), name: String(input.name ?? ''), authorized: input.authorized === true, owned: input.owned === true,
+        localPorts: Array.isArray(input.localPorts) ? input.localPorts.map(Number) : [],
+      };
+      try { return send(201, await addSite(site)); } catch (e) { return send(400, e instanceof Error ? e.message : String(e)); }
+    }
+    const error = await start(input);
     return error ? send(400, error) : send(202, '');
   }
   if (path === '/') return send(200, readFileSync(new URL('./ui.html', import.meta.url), 'utf8').replace('__TOKEN__', token), 'text/html; charset=utf-8');

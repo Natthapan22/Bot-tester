@@ -61,6 +61,8 @@ export interface SiteInput {
   /** true เฉพาะเว็บของตัวเอง: เปิดชุด @perf @security และ k6 */
   owned: boolean;
   testIdAttribute?: string;
+  /** พอร์ตอื่นบน localhost ที่หน้าเว็บเรียก เช่น API (ใช้เมื่อ baseURL เป็น localhost และรันใน Docker) */
+  localPorts?: number[];
   users?: Record<string, UserDef>;
   login?: (page: Page, creds: Credentials) => Promise<void>;
   pages: PageDef[];

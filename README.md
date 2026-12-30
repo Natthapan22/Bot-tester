@@ -144,6 +144,18 @@ npx bot-tester run --site saucedemo --tag @smoke --headed
 
 ## 5. เอาไปใช้กับโปรเจกต์ใหม่ที่ทำงาน
 
+### วิธีเร็ว: เพิ่มจาก URL ใน UI
+
+1. พิมพ์ `bot` แล้วกด **+ เพิ่มเว็บ** ใต้ช่องเลือกเว็บ
+2. วาง URL เช่น `https://myapp.com` หรือเว็บที่กำลังรันในเครื่อง `http://localhost:3000` (เทสต์ก่อน deploy ได้)
+3. ยืนยันว่าได้รับอนุญาต กด **เพิ่ม** แล้วกด **เริ่ม**
+
+ได้ชุด smoke, a11y, visual และ links ทันที ถ้าติ๊กว่าเป็นเว็บของตัวเองจะได้ความเร็วและความปลอดภัยด้วย บอทสร้างไฟล์ไว้ที่ `sites/<ชื่อ>/` แก้เพิ่มเองได้ ลบเว็บออกโดยลบโฟลเดอร์นั้น
+
+เว็บที่ต้องล็อกอินหรืออยากเทสต์ flow เฉพาะ ทำต่อตามขั้นตอนด้านล่าง
+
+### วิธีเต็ม
+
 > repo นี้เป็น public **ห้ามใส่ URL ภายใน ชื่อระบบ หรือ requirement ของบริษัท** ให้สร้างสำเนาเป็น private repo ก่อน
 
 1. **ขออนุญาต** จากเจ้าของระบบ และใช้ staging ที่ข้อมูลเป็นข้อมูลปลอม
@@ -295,7 +307,7 @@ GitHub หยุดรอบเช้าเองถ้า repo public ไม่
 
 | อาการ | สาเหตุและวิธีแก้ |
 | --- | --- |
-| เทสต์เว็บที่รันในเครื่อง (`localhost`) ไม่ได้ | ใน container คำว่า `localhost` คือตัว container เอง ใช้ `http://host.docker.internal:<พอร์ต>/` ทั้งใน `baseURL` และ `allowlist` และเว็บต้องรับการเชื่อมต่อจากนอก `127.0.0.1` |
+| `เปิด http://localhost:... ไม่ได้` | เปิดเว็บในเครื่องก่อน และต้องเปิดแบบ IPv4 (Vite: `npm run dev -- --host 127.0.0.1`) ถ้าหน้าเว็บเรียก API อีกพอร์ต ใส่พอร์ตนั้นใน `localPorts` |
 | `Docker ยังไม่พร้อม` | เปิด Docker Desktop เองรอจนขึ้นว่า running แล้วพิมพ์ `bot` ใหม่ |
 | เบราว์เซอร์ใน Docker ปิดตัวเอง | หน่วยความจำไม่พอ เพิ่มใน Docker Desktop > Settings > Resources หรือรันทีละเบราว์เซอร์ |
 | หา element ไม่เจอ | เปิด trace ดูหน้าจอตอนพัง แล้วใช้ `npx playwright codegen <url>` หา locator ใหม่ เลือก `getByRole` ก่อน แก้ใน Page Object |
@@ -330,6 +342,7 @@ Dockerfile                เบราว์เซอร์และ dependency 
 src/                      โค้ดหลักของบอท
   cli.ts                  คำสั่งและตัวเลือก
   ui.ts ui.html           หน้า UI เปิดได้เฉพาะในเครื่องตัวเอง
+  add-site.ts local.ts    เพิ่มเว็บจาก URL และต่อ localhost เข้า Docker
   config.ts               รูปแบบ site.config.ts, allowlist, อ่าน .env
   fixtures.ts             test/expect ที่มี allowlist, หน่วงเวลา, loginAs
   suites.ts               ชุดเทสต์กลางที่สร้างจาก config

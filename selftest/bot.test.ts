@@ -13,9 +13,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const env = { ...process.env, BOT_SITES_DIR: 'selftest/sites', FIXTURE_TOKEN: TOKEN, FIXTURE_PASSWORD: PASSWORD,
   // ปิดของจริงใน .env ไม่ให้เทสต์ส่งออกไปข้างนอก
   DISCORD_WEBHOOK_URL: '', TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', GITHUB_ISSUES: 'false', GITHUB_TOKEN: '', GITHUB_REPOSITORY: '', GITHUB_STEP_SUMMARY: '' };
-function bot(this: { env?: Record<string, string> } | void, ...args: string[]) {
-  const extra = (this as { env?: Record<string, string> } | undefined)?.env;
-  return new Promise<{ code: number; out: string }>(done => execFile(process.execPath, ['bin/bot-tester.mjs', ...args, '--site', 'fixture'], { cwd: root, env: { ...env, ...extra }, maxBuffer: 1 << 26 },
+function bot(this: { env?: Record<string, string>; site?: string } | void, ...args: string[]) {
+  const { env: extra, site = 'fixture' } = (this ?? {}) as { env?: Record<string, string>; site?: string };
+  return new Promise<{ code: number; out: string }>(done => execFile(process.execPath, ['bin/bot-tester.mjs', ...args, '--site', site], { cwd: root, env: { ...env, ...extra }, maxBuffer: 1 << 26 },
     (e, stdout, stderr) => done({ code: e ? Number(e.code) : 0, out: stdout + stderr })));
 }
 
@@ -79,6 +79,15 @@ test('ไฟล์ใน reuseResponses โหลดจริงครั้ง�
 
 test('@api จับ API ที่ไม่ตรวจ token และโครงสร้างผิด', async () => {
   assert.deepEqual(await run('@api'), { 'API-ITEMS': OK, 'API-ITEMS-NO-TOKEN': OK, 'API-ITEMS-PAGE': OK, 'API-LEAKY': BAD, 'API-LEAKY-NO-TOKEN': BAD });
+});
+
+test('รอบที่เริ่มไม่ได้ ห้ามสรุปด้วยผลเก่า', async () => {
+  const { code, out } = await bot.call({ env: { FIXTURE_PASSWORD: '' } }, 'all', '--tag', '@api', '--project', 'chromium');
+  assert.equal(code, 1);
+  assert.match(out, /ยังไม่ได้ตั้งค่าใน \.env: FIXTURE_PASSWORD/);
+  assert.match(out, /ยังไม่มีผลเทสต์/);
+  assert.doesNotMatch(out, /ผ่าน \d+/);
+  await run('@api'); // คืนผลให้เทสต์ถัดไป
 });
 
 test('คำต้องห้าม', () => {
@@ -164,6 +173,15 @@ test('UI สั่งรันได้ และกันเว็บอื่�
     for (const p of ['.env', 'package.json', 'reports/..%2f.env', 'reports/%2e%2e/.env']) assert.equal((await fetch(url + p)).status, 404, p);
     for (const bad of [{ site: '../x' }, { command: 'k6; ls' }, { tag: '--config=x' }, { projects: ['--headed'] }]) assert.equal((await post({ ...good, ...bad })).status, 400, JSON.stringify(bad));
 
+    // เพิ่มเว็บจาก URL แล้วรันได้ทันที
+    const add = (body: object, t = token) => fetch(`${url}api/sites`, { method: 'POST', headers: { 'x-token': t }, body: JSON.stringify(body) });
+    const site = { url: `127.0.0.1:${PORT}`.replace(/^/, 'http://'), name: 'zz-added', authorized: true, owned: false, localPorts: [] };
+    assert.equal((await add(site, 'wrong')).status, 403);
+    for (const bad of [{ authorized: false }, { name: '../x' }, { name: 'bugs' }, { name: 'fixture' }, { url: 'file:///etc/passwd' }, { url: 'https://u:p@a.com' }, { localPorts: [0] }]) assert.equal((await add({ ...site, ...bad })).status, 400, JSON.stringify(bad));
+    assert.equal((await add(site)).status, 201);
+    assert.equal((await add(site)).status, 400, 'ชื่อซ้ำต้องไม่ทับของเดิม');
+    assert.equal((await bot.call({ site: 'zz-added' }, 'run', '--tag', '@smoke', '--project', 'chromium')).code, 0);
+
     assert.equal((await post(good)).status, 202);
     assert.equal((await post(good)).status, 409, 'รันซ้อนไม่ได้');
     let state: any;
@@ -171,5 +189,5 @@ test('UI สั่งรันได้ และกันเว็บอื่�
     assert.equal(state.job.code, 1, 'เว็บจำลองมีบั๊ก ต้องรายงานว่าพบปัญหา');
     const summary = await fetch(url.slice(0, -1) + state.sites[0].links.summary);
     assert.match(await summary.text(), /TC-FX-API-LEAKY/);
-  } finally { ui.kill(); }
+  } finally { ui.kill(); rmSync(`${root}/selftest/sites/zz-added`, { recursive: true, force: true }); }
 });

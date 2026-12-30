@@ -12,6 +12,8 @@ const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/c
 
 /** @returns exit code: 1 เมื่อมีเทสต์พังที่ไม่ได้อยู่ใน knownIssues */
 export function run(site: Site, opts: RunOptions = {}): number {
+  // ลบก่อนเช็กอะไรทั้งนั้น รอบที่เริ่มไม่ได้จะได้ไม่ถูกสรุปด้วยผลเก่า
+  if (!opts.pick) rmSync(join(reportDir(site), 'results.json'), { force: true });
   const tag = `@${(opts.tag ?? '@regression').replace(/^@/, '')}`;
   if (!(TAGS as readonly string[]).includes(tag)) throw new Error(`ไม่รู้จัก tag ${tag} ใช้ได้: ${TAGS.join(' ')}`);
   if (OWNED_ONLY.includes(tag) && !site.owned) throw new Error(`หยุด: ${tag} รันได้เฉพาะเว็บของตัวเอง (owned: true ใน site.config.ts)`);
@@ -28,7 +30,7 @@ export function run(site: Site, opts: RunOptions = {}): number {
   const spawn = () => spawnSync(process.execPath, args, {
     cwd: ROOT, stdio: 'inherit', env: { ...process.env, BOT_SITE: site.name, BOT_TAG: tag },
   }).status;
-  if (opts.pick) { // โหมดนี้ไม่เขียน results.json จึงไม่แตะผลรอบก่อน
+  if (opts.pick) {
     const { BOT_DOCKER, BOT_PICK_PORT } = process.env;
     if (BOT_DOCKER) { // ใน container ไม่มีหน้าจอ เปิดเป็นหน้าเว็บแทน
       args.push('--ui-host', '0.0.0.0', '--ui-port', BOT_PICK_PORT!);
@@ -37,7 +39,6 @@ export function run(site: Site, opts: RunOptions = {}): number {
     return spawn() ?? 1;
   }
 
-  rmSync(join(reportDir(site), 'results.json'), { force: true });
   const status = spawn();
 
   const result = readResults(site);
